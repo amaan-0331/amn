@@ -5,6 +5,8 @@ widgets are native Android (Jetpack Glance) in their own package.
 
 ```
 lib/                      Flutter app shell and in-app tools
+  diary/                  Diary: Today, Write, Browse, entries, settings and backup
+    lines/                Lines: layout, animated painter, People and connection sheets
 packages/amn_widgets/     Home-screen widgets (Flutter plugin)
   lib/                    Edit pages, live preview, amn/widgets bridge
   android/…/widgets/
@@ -31,6 +33,23 @@ Settings → Battery → Background usage limits → Never sleeping apps, so ref
 
 Design spec: `docs/design/widgets-spec.html`.
 
+## Diary
+
+A private diary, opened from the **Diary** card on AMN's home screen. It has three tabs:
+
+- **Diary**: write about today, or place an old memory as roughly as you remember it (a day,
+  a month, a year or "around").
+- **Lines**: your life and your people as animated lines. Partners twine together, children
+  branch off their parents, and tagged memories light up on each person's line.
+- **Browse**: search, a calendar, and filters by person, place, photos and mood.
+
+Everything is stored on the phone in the app's private storage (`diary/diary.json`, plus a
+`photos/` folder). **Settings → Back up to Google Drive** opens the system file picker. Choose
+Drive there, and AMN keeps that one zip file up to date: 30 seconds after a change, and when
+you leave the app. **Restore from a backup** reads a zip like that back.
+
+The diary text (not the photos) is also part of Android's own Google backup.
+
 ## Widget lab
 
 AMN's home screen has a **Widget lab** button (debug and release builds). It renders every widget size through the
@@ -51,5 +70,7 @@ Asia/Dubai), `kind` (weather, clock, both), `cw` (0 hides the clock's weather), 
   (see `packages/amn_widgets/third_party/fluent-emoji/LICENSE`). Night partly-cloudy and fog are
   composites of those images.
 - Weather data and city search: [Open-Meteo](https://open-meteo.com), CC BY 4.0.
+- Diary type: [Literata](https://github.com/googlefonts/literata) and [Inter](https://github.com/rsms/inter),
+  SIL Open Font License 1.1 (see `third_party/literata/OFL.txt` and `third_party/inter/OFL.txt`).
 - Numerals: [Barlow Condensed](https://github.com/jpt/barlow), SIL Open Font License 1.1
   (see `packages/amn_widgets/third_party/barlow-condensed/OFL.txt`).

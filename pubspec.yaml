@@ -36,6 +36,9 @@ dependencies:
   amn_widgets:
     path: packages/amn_widgets
   fluentui_system_icons: ^1.1.273
+  path_provider: ^2.1.6
+  image_picker: ^1.2.4
+  archive: ^4.7.1
 
 dev_dependencies:
   flutter_test:
@@ -58,6 +61,23 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # The diary's type: Literata for what you write, Inter for the rest (both SIL OFL 1.1, see third_party/).
+  fonts:
+    - family: Literata
+      fonts:
+        - asset: assets/fonts/Literata-Regular.ttf
+        - asset: assets/fonts/Literata-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Literata-Italic.ttf
+          style: italic
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
 
   # To add assets to your application, add an assets section, like this:
   # assets:

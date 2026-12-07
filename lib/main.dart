@@ -2,13 +2,14 @@ import 'package:amn_ui/amn_ui.dart';
 import 'package:amn_widgets/amn_widgets.dart';
 import 'package:flutter/material.dart';
 
+import 'diary/store.dart';
 import 'home_page.dart';
 import 'perf_probe.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   startPerfProbe();
-  runApp(const DriftScope(child: AmnApp()));
+  runApp(const DriftScope(child: DiaryScope(child: AmnApp())));
 }
 
 /// AMN: a personal toolbox. Tools are added here over time; the home-screen

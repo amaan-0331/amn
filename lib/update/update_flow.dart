@@ -150,7 +150,7 @@ class VersionLine extends StatelessWidget {
           UpdatePhase.checking => 'Checking…',
           UpdatePhase.failed when !u.hasUpdate => u.error ?? 'Couldn\'t check',
           _ when u.hasUpdate => 'Update available',
-          _ when u.checked => 'Up to date',
+          _ when u.checked => 'Up to date ✓',
           _ => 'Check for updates',
         };
         return Center(

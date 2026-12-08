@@ -41,10 +41,10 @@ A private diary, opened from the **Diary** card on AMN's home screen. It has thr
   a month, a year or "around").
 - **Lines**: your life and your people as animated lines. Partners twine together, children
   branch off their parents, and tagged memories light up on each person's line.
-- **Browse**: search, a calendar, and filters by person, place, photos and mood.
+- **Browse**: search, a calendar, and filters by person, place, photos and feeling.
 
 **Write in diary**: the pencil widget (1×1), or "Write in diary" when you hold AMN's icon, opens a
-card over the home screen with the keyboard up: write, add photos, people, a mood or a place,
+card over the home screen with the keyboard up: write, add photos, people, a feeling or a place,
 and Save (or Back, or a tap outside) puts it in the diary without opening AMN.
 `QuickNoteActivity` runs the Dart entry point `quickNote` (`lib/diary/quick_note.dart`) in its
 own engine, so it never holds the diary in memory alongside the app. The note is written to

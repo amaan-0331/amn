@@ -8,8 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'diary/diary_shell.dart';
 import 'prayer/prayer_page.dart';
 import 'prayer/prayer_store.dart';
-import 'update/update_card.dart';
-import 'update/updates.dart';
+import 'update/update_flow.dart';
 
 /// Home: a greeting and the time over the full sky, the widgets you've
 /// placed, and the way into the widget lab.
@@ -33,6 +32,10 @@ class _HomePageState extends State<HomePage> {
     _life = AppLifecycleListener(onResume: _refresh);
     _scheduleTick();
     _refresh();
+    // Updates are offered once, when AMN starts.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) offerUpdates(context);
+    });
   }
 
   // Wake on each new minute, not every few seconds.
@@ -49,7 +52,6 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _refresh() async {
     _scheduleTick();
-    unawaited(Updates.instance.check());
     final placed = await WidgetBridge.listWidgets();
     if (!mounted) return;
     setState(() {
@@ -103,7 +105,6 @@ class _HomePageState extends State<HomePage> {
                     const _SkyChip(),
                     const Spacer(),
                     const SizedBox(height: 24),
-                    const UpdateCard(),
                     _PrayerCard(now: _now),
                     const SizedBox(height: 12),
                     const _DiaryCard(),

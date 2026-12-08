@@ -7,13 +7,14 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:shorebird_code_push/shorebird_code_push.dart';
 
-/// Keeps AMN up to date without the Play Store, in two ways:
+/// Keeps AMN up to date without the Play Store. At startup (update_flow.dart) AMN looks for:
 ///
-/// - **Shorebird patches** (Dart-only changes). Shorebird downloads them by itself when the app
-///   starts; this only reports a downloaded patch so Home can offer a restart.
-/// - **New APKs** from GitHub Releases (native changes). The release workflow publishes
+/// - **a new APK** on GitHub Releases (native changes). The release workflow publishes
 ///   `amn-<version>.apk` on tag `v<version>`. This downloads it and hands it to `AppUpdater.kt`,
-///   which installs it over AMN: with a confirm tap the first time, usually without one after.
+///   which installs it over AMN (a confirm tap the first time, usually none after) and opens
+///   AMN again.
+/// - **a Shorebird patch** (Dart-only changes). Shorebird's own background download is off
+///   (`auto_update: false` in shorebird.yaml), so a patch is only applied when you agree.
 class Updates extends ChangeNotifier {
   Updates._() {
     _channel.setMethodCallHandler(_onNative);
@@ -23,61 +24,54 @@ class Updates extends ChangeNotifier {
 
   static const _channel = MethodChannel('dev.amaan.amn/updater');
   static const _latest = 'https://api.github.com/repos/amaan-0331/amn/releases/latest';
-  static const _every = Duration(hours: 6);
-  static const _settled = {UpdatePhase.idle, UpdatePhase.checking, UpdatePhase.upToDate, UpdatePhase.available, UpdatePhase.failed};
 
   final _shorebird = ShorebirdUpdater();
-  DateTime? _checkedAt;
   bool _checking = false;
 
-  /// What's installed, e.g. `0.4.0`, and the Shorebird patch running on it.
+  /// What's installed, e.g. `0.4.1`, and the Shorebird patch running on it.
   String? version;
   int? patch;
 
   /// The newer release on GitHub, if there is one.
   Release? release;
+
+  /// A Shorebird patch for this version that isn't running yet.
+  bool patchAvailable = false;
+  bool _patchDownloaded = false;
+
   UpdatePhase phase = UpdatePhase.idle;
   double? progress;
   String? error;
 
-  /// A Shorebird patch is downloaded and starts with the next launch.
-  bool patchReady = false;
+  /// A check has finished, so "no update" means up to date.
+  bool checked = false;
 
   /// AMN installed its last update itself, so Android usually won't ask to confirm the next.
   bool silent = false;
 
-  bool get busy => phase == UpdatePhase.downloading || phase == UpdatePhase.installing;
+  bool get busy => const {UpdatePhase.downloading, UpdatePhase.installing, UpdatePhase.patching}.contains(phase);
+  bool get hasUpdate => release != null || patchAvailable;
 
   String get label => [
         if (version != null) 'AMN $version',
         if (patch != null) 'patch $patch',
       ].join(' · ');
 
-  /// Looks for a patch and a new release. Without [force], at most every few hours.
-  Future<void> check({bool force = false}) async {
+  /// Looks for a new release and a patch. Never throws: a failed check leaves [error].
+  Future<void> check() async {
     if (_checking || busy) return;
-    final last = _checkedAt;
-    if (!force && last != null && DateTime.now().difference(last) < _every) return;
     _checking = true;
-    if (force) _set(UpdatePhase.checking);
+    error = null;
+    _set(UpdatePhase.checking);
     try {
       await _readInstalled();
       await _checkPatch();
       await _checkRelease();
-      _checkedAt = DateTime.now();
-      if (_settled.contains(phase)) {
-        error = null;
-        _set(release != null
-            ? UpdatePhase.available
-            : force
-                ? UpdatePhase.upToDate
-                : UpdatePhase.idle);
-      } else {
-        notifyListeners();
-      }
+      checked = true;
+      _set(UpdatePhase.idle);
     } catch (e) {
       error = 'Couldn\'t check for updates: ${_short(e)}';
-      _set(force ? UpdatePhase.failed : phase);
+      _set(UpdatePhase.failed);
     } finally {
       _checking = false;
     }
@@ -91,11 +85,13 @@ class Updates extends ChangeNotifier {
     try {
       final info = await _info();
       if (info['canInstall'] != true) {
-        // Android's "Install unknown apps" switch for AMN. Come back and tap Update again.
+        // Android's "Install unknown apps" switch for AMN; the flow offers Continue after it.
         await _channel.invokeMethod<void>('openInstallSettings');
         _set(UpdatePhase.needsPermission);
         return;
       }
+      // For the "AMN updated" notice, should Android not let AMN reopen itself.
+      await _channel.invokeMethod<void>('askNotifications');
       progress = 0;
       _set(UpdatePhase.downloading);
       final file = File('${info['downloadDir']}/${r.assetName}');
@@ -111,8 +107,20 @@ class Updates extends ChangeNotifier {
     }
   }
 
-  /// Starts AMN again so a downloaded Shorebird patch takes effect.
-  Future<void> restart() => _channel.invokeMethod<void>('restart');
+  /// Downloads the patch if needed, then starts AMN again so it takes effect.
+  Future<void> applyPatch() async {
+    if (!patchAvailable || busy) return;
+    error = null;
+    _set(UpdatePhase.patching);
+    try {
+      if (!_patchDownloaded) await _shorebird.update();
+      _patchDownloaded = true;
+      await _channel.invokeMethod<void>('restart');
+    } catch (e) {
+      error = _short(e);
+      _set(UpdatePhase.failed);
+    }
+  }
 
   Future<void> _readInstalled() async {
     final info = await _info();
@@ -126,13 +134,8 @@ class Updates extends ChangeNotifier {
     try {
       patch = (await _shorebird.readCurrentPatch())?.number;
       final status = await _shorebird.checkForUpdate();
-      if (status == UpdateStatus.outdated) {
-        // Normally Shorebird has already started this download at launch.
-        await _shorebird.update();
-        patchReady = true;
-      } else {
-        patchReady = status == UpdateStatus.restartRequired;
-      }
+      _patchDownloaded = status == UpdateStatus.restartRequired;
+      patchAvailable = status == UpdateStatus.outdated || _patchDownloaded;
     } catch (e) {
       debugPrint('Shorebird: $e');
     }
@@ -201,7 +204,8 @@ class Updates extends ChangeNotifier {
       case 'installed':
         _set(UpdatePhase.idle);
       case 'cancelled':
-        _set(UpdatePhase.available);
+        error = 'The update was cancelled';
+        _set(UpdatePhase.failed);
       default:
         error = message ?? 'Android couldn\'t install the update';
         _set(UpdatePhase.failed);
@@ -234,7 +238,7 @@ class Updates extends ChangeNotifier {
   }
 }
 
-enum UpdatePhase { idle, checking, upToDate, available, needsPermission, downloading, installing, confirming, failed }
+enum UpdatePhase { idle, checking, needsPermission, downloading, installing, confirming, patching, failed }
 
 /// A GitHub release with an `amn-<version>.apk` asset.
 class Release {
@@ -263,4 +267,16 @@ class Release {
   final String assetName;
   final int size;
   final String notes;
+
+  /// The release notes as plain lines for the update dialog: no Install section, no markdown.
+  List<String> get summary {
+    final out = <String>[];
+    for (final raw in notes.split('\n')) {
+      final line = raw.trim();
+      if (line.startsWith('## Install')) break;
+      if (line.isEmpty || line.startsWith('#')) continue;
+      out.add(line.replaceFirst(RegExp(r'^[-*]\s+'), '• ').replaceAll('**', ''));
+    }
+    return out;
+  }
 }

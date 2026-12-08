@@ -89,19 +89,23 @@ A plain `flutter build apk --release` signs with the machine's debug key instead
 
 ## Updates
 
-AMN updates itself, without the Play Store (`lib/update/`, `AppUpdater.kt`):
+AMN updates itself, without the Play Store (`lib/update/`, `AppUpdater.kt`, `UpdatedReceiver.kt`).
+When AMN starts, it checks GitHub Releases and Shorebird, and asks before updating:
 
-- **New versions.** Home checks GitHub Releases (on launch and resume, at most every 6 hours) and
-  shows an update card when a newer `amn-<version>.apk` is out. **Update** downloads it and installs
-  it over AMN. The first time, Android asks to allow installs from AMN and to confirm. After that
-  AMN is its own installer, so updates usually install without a prompt. The APK must be signed with
-  AMN's key; `AppUpdater` checks this before installing.
+- **New versions** (a newer `amn-<version>.apk` on GitHub Releases). AMN shows the release notes
+  and asks. **Update** downloads the APK with progress and installs it over AMN. The first time,
+  Android asks to allow installs from AMN and to confirm. After that AMN is its own installer, so
+  updates usually install without a prompt. The APK must be signed with AMN's key; `AppUpdater`
+  checks this before installing. Android stops AMN to replace it; `UpdatedReceiver` then opens it
+  again. If Android blocks that, an "AMN updated · Tap to open" notification appears instead.
 - **Patches.** Dart-only changes ship as [Shorebird](https://shorebird.dev) patches: run the
-  **Patch** workflow (`.github/workflows/patch.yml`) after pushing to `main`. Phones download the
-  patch in the background and use it from the next launch; Home offers **Restart** once it's ready.
-  Patches can't change Kotlin, the manifest, plugins or assets: those need a new version.
+  **Patch** workflow (`.github/workflows/patch.yml`) after pushing to `main`. AMN asks, downloads
+  the patch, and restarts to use it. Shorebird's own background download is off
+  (`auto_update: false` in `shorebird.yaml`). Patches can't change Kotlin, the manifest, plugins
+  or assets: those need a new version.
 
-The line under the home cards shows the version and patch, and checks for updates when tapped.
+A new version wins over a patch. **Later** skips the update until the next start. The line under
+the home cards shows the version and patch; tap it to check again.
 
 One-time setup for patches:
 

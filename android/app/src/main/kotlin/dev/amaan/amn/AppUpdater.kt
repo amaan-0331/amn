@@ -1,5 +1,6 @@
 package dev.amaan.amn
 
+import android.Manifest
 import android.app.Activity
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -22,7 +23,8 @@ import java.io.File
  *
  * The first self-update asks the user to confirm. After it AMN is its own installer of record,
  * so later updates can go through with no prompt (USER_ACTION_NOT_REQUIRED, Android 12+).
- * Android may still ask; then the confirm screen is shown.
+ * Android may still ask; then the confirm screen is shown. After the install, UpdatedReceiver
+ * opens AMN again.
  *
  * Channel `dev.amaan.amn/updater`. Calls into Dart: `installStatus` {status, message}.
  */
@@ -52,6 +54,7 @@ class AppUpdater(private val activity: Activity, messenger: BinaryMessenger) : M
 
     init {
         channel.setMethodCallHandler(this)
+        UpdatedReceiver.clearNotice(activity)
         activity.registerReceiver(receiver, IntentFilter(action), Context.RECEIVER_NOT_EXPORTED)
     }
 
@@ -76,6 +79,13 @@ class AppUpdater(private val activity: Activity, messenger: BinaryMessenger) : M
                         else result.error("install", error.message ?: error.toString(), null)
                     }
                 }.start()
+            }
+            "askNotifications" -> {
+                // Only for the "AMN updated" notice, in case Android won't let AMN reopen itself.
+                if (activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4103)
+                }
+                result.success(null)
             }
             "restart" -> {
                 // A Shorebird patch is loaded when the process starts, so start a fresh one.
@@ -119,6 +129,8 @@ class AppUpdater(private val activity: Activity, messenger: BinaryMessenger) : M
                 activity, id, Intent(action).setPackage(pkg),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
             )
+            // AMN is stopped to be replaced; UpdatedReceiver opens it again afterwards.
+            UpdatedReceiver.expectRelaunch(activity)
             session.commit(status.intentSender)
         }
     }

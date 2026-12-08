@@ -25,4 +25,20 @@ void main() {
     expect(r.size, 1234);
     expect(Release.fromJson({'tag_name': 'v0.5.0', 'assets': []}), isNull);
   });
+
+  test('release notes become plain lines, without the Install section', () {
+    const notes = Release(version: '0.4.2', url: '', assetName: '', size: 0, notes: '''## New
+
+- **Startup updates.** AMN asks when it starts.
+
+## Changed
+
+- Built with Flutter 3.50.
+
+## Install
+
+Download it below.
+''');
+    expect(notes.summary, ['• Startup updates. AMN asks when it starts.', '• Built with Flutter 3.50.']);
+  });
 }

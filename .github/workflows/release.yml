@@ -5,8 +5,8 @@
 # Test build: run this workflow by hand (Actions → Release → Run workflow);
 # the APK is attached to the run instead of a release.
 #
-# With shorebird.yaml in the repo, the APK is built as a Shorebird release, so
-# Dart-only changes can follow as patches (patch.yml) without a new APK.
+# The APK is built as a Shorebird release, so Dart-only changes can follow as
+# patches (patch.yml) without a new APK.
 # AMN finds the new APK itself (lib/update/) and installs it over the old one.
 #
 # Secrets (Settings → Secrets and variables → Actions):
@@ -38,25 +38,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: 3.50.2
-          channel: stable
-          cache: true
+      - uses: actions/checkout@v7
 
       - name: Version
         id: version
         run: |
           version=$(sed -n 's/^version: \([0-9.]*\)+.*/\1/p' pubspec.yaml)
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          if [ -f shorebird.yaml ]; then echo "shorebird=true" >> "$GITHUB_OUTPUT"; fi
           if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
             echo "::error::Tag $GITHUB_REF_NAME doesn't match pubspec.yaml version $version"
             exit 1
@@ -66,16 +54,37 @@ jobs:
             exit 1
           fi
 
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # Shorebird's Flutter 3.50.2 runs every step (analyze, tests and the
+      # build), so there's one SDK, cached with the Shorebird CLI.
+      - uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
+          flutter-version: 3.50.2
+
+      # Pub packages, keyed on the lock files.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.pub-cache
+          key: pub-${{ runner.os }}-${{ hashFiles('**/pubspec.lock') }}
+          restore-keys: pub-${{ runner.os }}-
+
+      # Gradle's wrapper, dependencies and build cache. 'basic' is the
+      # open-source GitHub Actions cache (no Develocity account). Only runs on
+      # main save it; tag runs read it.
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
       - run: flutter test
         working-directory: packages/amn_widgets
-
-      - uses: shorebirdtech/setup-shorebird@v1
-        if: steps.version.outputs.shorebird == 'true'
-        with:
-          cache: true
 
       - name: Restore the signing key
         env:
@@ -94,21 +103,20 @@ jobs:
           AMN_KEY_ALIAS: ${{ secrets.AMN_KEY_ALIAS }}
           AMN_KEY_PASSWORD: ${{ secrets.AMN_KEY_PASSWORD }}
           SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
-          SHOREBIRD: ${{ steps.version.outputs.shorebird }}
         run: |
           # Unset optional secrets arrive as empty strings; let Gradle use its defaults.
           for v in AMN_KEYSTORE_PASSWORD AMN_KEY_ALIAS AMN_KEY_PASSWORD; do
             if [ -z "${!v}" ]; then unset "$v"; fi
           done
-          if [ "$SHOREBIRD" = true ]; then
-            if [ -z "$SHOREBIRD_TOKEN" ]; then
-              echo "::error::Add the SHOREBIRD_TOKEN secret (see the top of this file)"
-              exit 1
-            fi
-            # Same Flutter as the analyze and test steps above.
-            shorebird release android --artifact apk --flutter-version=3.50.2
-          else
+          if [ "$GITHUB_REF_TYPE" != tag ]; then
+            # A test build: no Shorebird release, which would claim this version.
             flutter build apk --release
+          elif [ -z "$SHOREBIRD_TOKEN" ]; then
+            echo "::error::Add the SHOREBIRD_TOKEN secret (see the top of this file)"
+            exit 1
+          else
+            # A Shorebird release, so Dart-only changes can follow as patches.
+            shorebird release android --artifact apk --flutter-version=3.50.2
           fi
           rm -f "$AMN_KEYSTORE"
           cp build/app/outputs/flutter-apk/app-release.apk "amn-${{ steps.version.outputs.version }}.apk"
@@ -132,7 +140,7 @@ jobs:
 
       - name: Attach to this run
         if: github.ref_type != 'tag'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: amn-${{ steps.version.outputs.version }}
           path: amn-${{ steps.version.outputs.version }}.apk

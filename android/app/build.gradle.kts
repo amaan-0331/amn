@@ -57,3 +57,9 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // The diary's Google Drive backup (DriveBackup.kt): Google's sign-in, and background runs.
+    implementation("com.google.android.gms:play-services-auth:22.0.0")
+    implementation("androidx.work:work-runtime:2.10.0")
+}

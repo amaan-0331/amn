@@ -44,9 +44,22 @@ A private diary, opened from the **Diary** card on AMN's home screen. It has thr
 - **Browse**: search, a calendar, and filters by person, place, photos and mood.
 
 Everything is stored on the phone in the app's private storage (`diary/diary.json`, plus a
-`photos/` folder). **Settings → Back up to Google Drive** opens the system file picker. Choose
-Drive there, and AMN keeps that one zip file up to date: 30 seconds after a change, and when
-you leave the app. **Restore from a backup** reads a zip like that back.
+`photos/` folder). **Settings → Back up to Google Drive** works like WhatsApp's backup: pick a
+Google account once, and AMN keeps a copy in that account's Drive, in the hidden app folder
+only AMN can see (`drive.appdata` scope). `DriveBackup.kt` does the work through WorkManager,
+so it runs with the app closed: after you write (the default), daily, weekly or monthly, on
+Wi-Fi unless mobile data is allowed. Each photo is uploaded once; after that a backup sends the
+new `diary.json`. Signing in on a new phone finds the backup and offers to restore it.
+
+There's also a copy on the phone, on unless turned off (`LocalBackup.kt`): one zip in
+`Documents/AMN`, saved a little after you write. AMN adds it through MediaStore, which needs no
+permission, and files added that way stay when AMN is uninstalled. After a reinstall the file
+belongs to no app, so **Restore from this phone** opens the file picker at `Documents/AMN`; the
+file restored there is the one kept up to date from then on.
+
+Google sign-in needs an Android OAuth client in Google Cloud for `dev.amaan.amn`, one for each
+signing key's SHA-1 (the release key, and the debug key for local builds), with the Drive API
+turned on.
 
 The diary text (not the photos) is also part of Android's own Google backup.
 

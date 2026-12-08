@@ -65,7 +65,7 @@ class _UpdateButton extends StatelessWidget {
               radius: 20,
               child: InkWell(
                 onTap: () => showUpdateSheet(context),
-                child: Center(child: Icon(FluentIcons.arrow_sync_24_regular, size: 21, color: accent)),
+                child: Center(child: Icon(FluentIcons.arrow_clockwise_24_regular, size: 21, color: accent)),
               ),
             ),
             Positioned(
@@ -391,7 +391,7 @@ class _OrbState extends State<_Orb> with SingleTickerProviderStateMixin {
       ),
       child: RotationTransition(
         turns: _spin,
-        child: Icon(FluentIcons.arrow_sync_24_filled, size: 26, color: scheme.onPrimary),
+        child: Icon(FluentIcons.arrow_clockwise_24_regular, size: 28, color: scheme.onPrimary),
       ),
     );
   }

@@ -25,6 +25,7 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         updater = AppUpdater(this, flutterEngine.dartExecutor.binaryMessenger)
+        QuickNoteActivity.mainDiary = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "amn/diary")
         val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "amn/backup")
         backup = channel
         DriveBackup.listener = { channel.invokeMethod("changed", null) }
@@ -136,6 +137,7 @@ class MainActivity : FlutterActivity() {
         updater?.dispose()
         updater = null
         DriveBackup.listener = null
+        QuickNoteActivity.mainDiary = null
         backup = null
         super.cleanUpFlutterEngine(flutterEngine)
     }

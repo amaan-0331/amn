@@ -2,6 +2,7 @@ import 'package:amn_ui/amn_ui.dart';
 import 'package:amn_widgets/amn_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'diary/quick_note.dart';
 import 'diary/store.dart';
 import 'home_page.dart';
 import 'perf_probe.dart';
@@ -11,6 +12,14 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   startPerfProbe();
   runApp(const DriftScope(child: DiaryScope(child: AmnApp())));
+}
+
+/// The home screen's pencil widget: a quick diary note over the home screen
+/// (QuickNoteActivity). Its own small app, so it opens fast.
+@pragma('vm:entry-point')
+void quickNote() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const QuickNoteApp());
 }
 
 /// AMN: a personal toolbox. Tools are added here over time; the home-screen

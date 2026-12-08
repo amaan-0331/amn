@@ -43,6 +43,15 @@ A private diary, opened from the **Diary** card on AMN's home screen. It has thr
   branch off their parents, and tagged memories light up on each person's line.
 - **Browse**: search, a calendar, and filters by person, place, photos and mood.
 
+**Write in diary**: the pencil widget (1×1), or "Write in diary" when you hold AMN's icon, opens a
+card over the home screen with the keyboard up: write, add photos, people, a mood or a place,
+and Save (or Back, or a tap outside) puts it in the diary without opening AMN.
+`QuickNoteActivity` runs the Dart entry point `quickNote` (`lib/diary/quick_note.dart`) in its
+own engine, so it never holds the diary in memory alongside the app. The note is written to
+`diary/inbox/<id>.json`; if AMN has the diary open it takes the note in at once (`amn/diary`),
+otherwise the card does, and asks for a backup. Anything left in the inbox is taken in the next
+time the diary opens.
+
 Everything is stored on the phone in the app's private storage (`diary/diary.json`, plus a
 `photos/` folder). **Settings → Back up to Google Drive** works like WhatsApp's backup: pick a
 Google account once, and AMN keeps a copy in that account's Drive, in the hidden app folder

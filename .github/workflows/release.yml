@@ -5,11 +5,16 @@
 # Test build: run this workflow by hand (Actions → Release → Run workflow);
 # the APK is attached to the run instead of a release.
 #
+# With shorebird.yaml in the repo, the APK is built as a Shorebird release, so
+# Dart-only changes can follow as patches (patch.yml) without a new APK.
+# AMN finds the new APK itself (lib/update/) and installs it over the old one.
+#
 # Secrets (Settings → Secrets and variables → Actions):
 #   AMN_KEYSTORE_BASE64    AMN's release keystore (amn-release.jks), base64
 #   AMN_KEYSTORE_PASSWORD  its password
 #   AMN_KEY_ALIAS          amn
 #   AMN_KEY_PASSWORD       the same password
+#   SHOREBIRD_TOKEN        a Shorebird service account key (see README → Updates)
 name: Release
 
 on:
@@ -51,6 +56,7 @@ jobs:
         run: |
           version=$(sed -n 's/^version: \([0-9.]*\)+.*/\1/p' pubspec.yaml)
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ -f shorebird.yaml ]; then echo "shorebird=true" >> "$GITHUB_OUTPUT"; fi
           if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
             echo "::error::Tag $GITHUB_REF_NAME doesn't match pubspec.yaml version $version"
             exit 1
@@ -65,6 +71,11 @@ jobs:
       - run: flutter test
       - run: flutter test
         working-directory: packages/amn_widgets
+
+      - uses: shorebirdtech/setup-shorebird@v1
+        if: steps.version.outputs.shorebird == 'true'
+        with:
+          cache: true
 
       - name: Restore the signing key
         env:
@@ -82,12 +93,23 @@ jobs:
           AMN_KEYSTORE_PASSWORD: ${{ secrets.AMN_KEYSTORE_PASSWORD }}
           AMN_KEY_ALIAS: ${{ secrets.AMN_KEY_ALIAS }}
           AMN_KEY_PASSWORD: ${{ secrets.AMN_KEY_PASSWORD }}
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+          SHOREBIRD: ${{ steps.version.outputs.shorebird }}
         run: |
           # Unset optional secrets arrive as empty strings; let Gradle use its defaults.
           for v in AMN_KEYSTORE_PASSWORD AMN_KEY_ALIAS AMN_KEY_PASSWORD; do
             if [ -z "${!v}" ]; then unset "$v"; fi
           done
-          flutter build apk --release
+          if [ "$SHOREBIRD" = true ]; then
+            if [ -z "$SHOREBIRD_TOKEN" ]; then
+              echo "::error::Add the SHOREBIRD_TOKEN secret (see the top of this file)"
+              exit 1
+            fi
+            # Same Flutter as the analyze and test steps above.
+            shorebird release android --artifact apk --flutter-version=3.50.2
+          else
+            flutter build apk --release
+          fi
           rm -f "$AMN_KEYSTORE"
           cp build/app/outputs/flutter-apk/app-release.apk "amn-${{ steps.version.outputs.version }}.apk"
 
@@ -123,6 +145,6 @@ jobs:
         run: |
           {
             cat "docs/releases/$VERSION.md"
-            printf '\n## Install\n\nDownload `amn-%s.apk` below and open it. It installs over earlier versions and keeps your widgets.\n' "$VERSION"
+            printf '\n## Install\n\nAMN offers this update on its home screen. For a first install, download `amn-%s.apk` below and open it. It installs over earlier versions and keeps your widgets.\n' "$VERSION"
           } > notes.md
           gh release create "$GITHUB_REF_NAME" "amn-$VERSION.apk" --title "AMN $VERSION" --notes-file notes.md

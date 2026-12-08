@@ -8,6 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import 'diary/diary_shell.dart';
 import 'prayer/prayer_page.dart';
 import 'prayer/prayer_store.dart';
+import 'update/update_card.dart';
+import 'update/updates.dart';
 
 /// Home: a greeting and the time over the full sky, the widgets you've
 /// placed, and the way into the widget lab.
@@ -47,6 +49,7 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _refresh() async {
     _scheduleTick();
+    unawaited(Updates.instance.check());
     final placed = await WidgetBridge.listWidgets();
     if (!mounted) return;
     setState(() {
@@ -100,6 +103,7 @@ class _HomePageState extends State<HomePage> {
                     const _SkyChip(),
                     const Spacer(),
                     const SizedBox(height: 24),
+                    const UpdateCard(),
                     _PrayerCard(now: _now),
                     const SizedBox(height: 12),
                     const _DiaryCard(),
@@ -107,6 +111,8 @@ class _HomePageState extends State<HomePage> {
                     _WidgetsCard(placed: _placed, zones: _zones),
                     const SizedBox(height: 12),
                     const _LabCard(),
+                    const SizedBox(height: 8),
+                    const VersionLine(),
                   ],
                 ),
               ),

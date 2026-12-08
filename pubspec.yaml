@@ -39,6 +39,8 @@ dependencies:
   path_provider: ^2.1.6
   image_picker: ^1.2.4
   archive: ^4.7.1
+  http: ^1.6.0
+  shorebird_code_push: ^2.0.7
 
 dev_dependencies:
   flutter_test:

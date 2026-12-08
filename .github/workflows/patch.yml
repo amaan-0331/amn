@@ -1,0 +1,59 @@
+# Ships Dart-only changes to installed AMN as a Shorebird patch: no new APK.
+# Phones download it in the background and use it from the next launch
+# (Home offers a Restart button once it's downloaded).
+#
+# Use: push the change to main, then Actions → Patch → Run workflow.
+# The patch goes to the release matching `version` in pubspec.yaml, so don't
+# bump the version for a patch. A change to Kotlin, the manifest, plugins or
+# assets can't be patched: release a new version instead (release.yml).
+#
+# Secrets: SHOREBIRD_TOKEN, a Shorebird service account key (see README → Updates).
+name: Patch
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: patch
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.2
+          channel: stable
+          cache: true
+
+      - name: Release to patch
+        id: version
+        run: |
+          if [ ! -f shorebird.yaml ]; then
+            echo "::error::Run 'shorebird init' and commit shorebird.yaml first"
+            exit 1
+          fi
+          echo "release=$(sed -n 's/^version: //p' pubspec.yaml)" >> "$GITHUB_OUTPUT"
+
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter test
+        working-directory: packages/amn_widgets
+
+      - uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
+
+      - name: Patch
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+        run: shorebird patch android --release-version=${{ steps.version.outputs.release }} --track=stable

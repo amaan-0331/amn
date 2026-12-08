@@ -14,9 +14,11 @@ class MainActivity : FlutterActivity() {
     override fun getInitialRoute(): String? = intent.getStringExtra("dev.amaan.amn.ROUTE") ?: super.getInitialRoute()
 
     private var pending: MethodChannel.Result? = null
+    private var updater: AppUpdater? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        updater = AppUpdater(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "amn/backup").setMethodCallHandler { call, result ->
             when (call.method) {
                 "create" -> pick(result, CREATE) {
@@ -56,6 +58,12 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        updater?.dispose()
+        updater = null
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     private fun pick(result: MethodChannel.Result, code: Int, intent: () -> Intent) {

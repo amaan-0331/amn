@@ -87,6 +87,41 @@ Run the workflow by hand (Actions → Release → Run workflow) for a test build
 A plain `flutter build apk --release` signs with the machine's debug key instead, unless
 `AMN_KEYSTORE` points to the release keystore.
 
+## Updates
+
+AMN updates itself, without the Play Store (`lib/update/`, `AppUpdater.kt`):
+
+- **New versions.** Home checks GitHub Releases (on launch and resume, at most every 6 hours) and
+  shows an update card when a newer `amn-<version>.apk` is out. **Update** downloads it and installs
+  it over AMN. The first time, Android asks to allow installs from AMN and to confirm. After that
+  AMN is its own installer, so updates usually install without a prompt. The APK must be signed with
+  AMN's key; `AppUpdater` checks this before installing.
+- **Patches.** Dart-only changes ship as [Shorebird](https://shorebird.dev) patches: run the
+  **Patch** workflow (`.github/workflows/patch.yml`) after pushing to `main`. Phones download the
+  patch in the background and use it from the next launch; Home offers **Restart** once it's ready.
+  Patches can't change Kotlin, the manifest, plugins or assets: those need a new version.
+
+The line under the home cards shows the version and patch, and checks for updates when tapped.
+
+One-time setup for patches:
+
+```
+curl --proto '=https' --tlsv1.2 https://raw.githubusercontent.com/shorebirdtech/install/main/install.sh -sSf | bash
+shorebird login
+shorebird init            # adds shorebird.yaml; commit it
+```
+
+For CI, create a service account key: [Shorebird console](https://console.shorebird.dev) → your
+organization's **Settings → Service accounts → Create service account** (keep the Developer role),
+then **API keys → Create key** with a 1-year expiry. Save it as the `SHOREBIRD_TOKEN` secret, and make
+a new key before it expires.
+
+The workflows build with Flutter 3.50.2. A local `shorebird release` should pass
+`--flutter-version=3.50.2` too, or Shorebird uses its own newest Flutter.
+
+With `shorebird.yaml` committed, the release workflow builds Shorebird releases. Only APKs from
+those releases accept patches, so install one Shorebird release first.
+
 ## Widget lab
 
 AMN's home screen has a **Widget lab** button (debug and release builds). It renders every widget size through the

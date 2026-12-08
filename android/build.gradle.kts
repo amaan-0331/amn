@@ -19,6 +19,15 @@ subprojects {
     project.evaluationDependsOn(":app")
 }
 
+// AGP 9.3's lint crashes on image_picker_android's sources (CommentDetector, ExifDataCopier.java),
+// which fails every release build. Skip the release lint of third-party plugins; AMN's own
+// modules are still linted. Remove this once image_picker_android or AGP fixes it.
+subprojects {
+    if (name != "app" && name != "amn_widgets") {
+        tasks.matching { it.name.startsWith("lintVital") }.configureEach { enabled = false }
+    }
+}
+
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }

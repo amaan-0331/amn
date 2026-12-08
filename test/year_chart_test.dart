@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:amn/prayer/timetable.dart';
 import 'package:amn/prayer/year_chart.dart';
 import 'package:amn_ui/amn_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

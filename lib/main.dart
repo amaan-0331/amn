@@ -1,6 +1,6 @@
 import 'package:amn_ui/amn_ui.dart';
 import 'package:amn_widgets/amn_widgets.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'diary/store.dart';
 import 'home_page.dart';

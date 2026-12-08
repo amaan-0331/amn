@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:amn_ui/amn_ui.dart';
 import 'package:amn_widgets/amn_widgets.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'diary/diary_shell.dart';
 import 'prayer/prayer_page.dart';

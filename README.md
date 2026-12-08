@@ -72,6 +72,21 @@ says so and the current table stays in use; update `tool/prayer/fetch.py` and `A
 python3 tool/prayer/fetch.py
 ```
 
+## Release
+
+GitHub Actions builds and publishes releases (`.github/workflows/release.yml`):
+
+1. Bump `version` in `pubspec.yaml` and write the notes in `docs/releases/<version>.md`.
+2. Push a tag: `git tag v0.4.0 && git push origin v0.4.0`.
+
+The workflow runs the analyzer and tests, builds the APK, and signs it with AMN's key from
+the `AMN_KEYSTORE_BASE64` secret. It then publishes `amn-<version>.apk` with the notes. It stops if the APK
+isn't signed with the key the phone already trusts, because Android would refuse to install it over AMN.
+Run the workflow by hand (Actions → Release → Run workflow) for a test build attached to the run.
+
+A plain `flutter build apk --release` signs with the machine's debug key instead, unless
+`AMN_KEYSTORE` points to the release keystore.
+
 ## Widget lab
 
 AMN's home screen has a **Widget lab** button (debug and release builds). It renders every widget size through the

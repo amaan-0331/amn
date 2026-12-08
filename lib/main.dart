@@ -2,13 +2,15 @@ import 'package:amn_ui/amn_ui.dart';
 import 'package:amn_widgets/amn_widgets.dart';
 import 'package:flutter/material.dart';
 
+import 'diary/store.dart';
 import 'home_page.dart';
 import 'perf_probe.dart';
+import 'prayer/prayer_page.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   startPerfProbe();
-  runApp(const DriftScope(child: AmnApp()));
+  runApp(const DriftScope(child: DiaryScope(child: AmnApp())));
 }
 
 /// AMN: a personal toolbox. Tools are added here over time; the home-screen
@@ -17,7 +19,11 @@ class AmnApp extends StatelessWidget {
   const AmnApp({super.key});
 
   Route<void> _route(RouteSettings settings) =>
-      widgetConfigRoute(settings) ?? MaterialPageRoute<void>(settings: settings, builder: (_) => const HomePage());
+      widgetConfigRoute(settings) ??
+      switch (settings.name) {
+        '/prayer' => MaterialPageRoute<void>(settings: settings, builder: (_) => const DriftMute(child: PrayerPage())),
+        _ => MaterialPageRoute<void>(settings: settings, builder: (_) => const HomePage()),
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -32,8 +38,12 @@ class AmnApp extends StatelessWidget {
       themeAnimationDuration: drift.settled ? const Duration(milliseconds: 1200) : Duration.zero,
       builder: (context, child) => DriftBackground(child: child!),
       onGenerateRoute: _route,
-      // One route only: the default would also push '/' and '/widget' under '/widget/weather?...'.
-      onGenerateInitialRoutes: (name) => [_route(RouteSettings(name: name))],
+      // The default would also push '/' and '/widget' under '/widget/weather?...'. A tool opened
+      // from its home-screen widget ('/prayer') keeps home underneath, so Back goes there.
+      onGenerateInitialRoutes: (name) => [
+        if (name == '/prayer') _route(const RouteSettings(name: '/')),
+        _route(RouteSettings(name: name)),
+      ],
     );
   }
 }

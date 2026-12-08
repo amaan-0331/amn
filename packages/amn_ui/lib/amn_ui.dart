@@ -3,7 +3,7 @@
 /// the sky. See docs/design/app-design.html.
 library;
 
-export 'src/drift.dart' show Drift, DriftBackground, DriftController, DriftMute, DriftScope, DriftSky;
+export 'src/drift.dart' show Drift, DriftBackground, DriftController, DriftHide, DriftMute, DriftScope, DriftSky;
 export 'src/glass.dart' show Glass, GlassBar;
 export 'src/skies.dart' show Sky, Skies;
 export 'src/theme.dart' show AmnGlass, AmnTheme, AmnType, DriftPageTransitionsBuilder;

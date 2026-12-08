@@ -5,6 +5,8 @@ widgets are native Android (Jetpack Glance) in their own package.
 
 ```
 lib/                      Flutter app shell and in-app tools
+  diary/                  Diary: Today, Write, Browse, entries, settings and backup
+    lines/                Lines: layout, animated painter, People and connection sheets
 packages/amn_widgets/     Home-screen widgets (Flutter plugin)
   lib/                    Edit pages, live preview, amn/widgets bridge
   android/…/widgets/
@@ -31,6 +33,45 @@ Settings → Battery → Background usage limits → Never sleeping apps, so ref
 
 Design spec: `docs/design/widgets-spec.html`.
 
+## Diary
+
+A private diary, opened from the **Diary** card on AMN's home screen. It has three tabs:
+
+- **Diary**: write about today, or place an old memory as roughly as you remember it (a day,
+  a month, a year or "around").
+- **Lines**: your life and your people as animated lines. Partners twine together, children
+  branch off their parents, and tagged memories light up on each person's line.
+- **Browse**: search, a calendar, and filters by person, place, photos and mood.
+
+Everything is stored on the phone in the app's private storage (`diary/diary.json`, plus a
+`photos/` folder). **Settings → Back up to Google Drive** opens the system file picker. Choose
+Drive there, and AMN keeps that one zip file up to date: 30 seconds after a change, and when
+you leave the app. **Restore from a backup** reads a zip like that back.
+
+The diary text (not the photos) is also part of Android's own Google backup.
+
+## Prayer times
+
+UAE prayer times from Awqaf's official timetable (41 timetable zones, 319 areas). Like
+the widgets' data, Kotlin owns it so home-screen widgets can use it with the app closed:
+
+- the bundled table is an Android asset of amn_widgets
+  (`packages/amn_widgets/android/src/main/assets/prayer/uae.json`);
+- `PrayerStore` (`data/PrayerData.kt`) keeps the chosen area and the zones from the last
+  refresh, and `Awqaf` fetches them; `core/PrayerTimes.kt` works out a day's times and
+  the next prayer;
+- the app's prayer page reads and writes all of it through the amn/widgets channel
+  (`PrayerBridge`), and does its own chart maths in `lib/prayer/`.
+
+Awqaf's table is the same every year, so the bundle doesn't go stale; Refresh fetches it
+again to pick up any revision. If Awqaf changes its access key or response format, Refresh
+says so and the current table stays in use; update `tool/prayer/fetch.py` and `Awqaf` in
+`data/PrayerData.kt`, then rebuild:
+
+```
+python3 tool/prayer/fetch.py
+```
+
 ## Widget lab
 
 AMN's home screen has a **Widget lab** button (debug and release builds). It renders every widget size through the
@@ -50,6 +91,9 @@ Asia/Dubai), `kind` (weather, clock, both), `cw` (0 hides the clock's weather), 
 - Weather icons: [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) © Microsoft, MIT License
   (see `packages/amn_widgets/third_party/fluent-emoji/LICENSE`). Night partly-cloudy and fog are
   composites of those images.
+- Prayer times: [General Authority of Islamic Affairs, Endowments and Zakat](https://www.awqaf.gov.ae/prayer-times) (Awqaf), official UAE timetable.
 - Weather data and city search: [Open-Meteo](https://open-meteo.com), CC BY 4.0.
+- Diary type: [Literata](https://github.com/googlefonts/literata) and [Inter](https://github.com/rsms/inter),
+  SIL Open Font License 1.1 (see `third_party/literata/OFL.txt` and `third_party/inter/OFL.txt`).
 - Numerals: [Barlow Condensed](https://github.com/jpt/barlow), SIL Open Font License 1.1
   (see `packages/amn_widgets/third_party/barlow-condensed/OFL.txt`).

@@ -50,6 +50,7 @@ class DriftController extends ChangeNotifier {
   Brightness _brightness;
   bool _reduceMotion;
   int _muters = 0;
+  int _hiders = 0;
   double _mute = 0;
   Offset _tiltNow = Offset.zero;
 
@@ -109,12 +110,24 @@ class DriftController extends ChangeNotifier {
 
   void muteOut() => _muters = math.max(0, _muters - 1);
 
+  /// Opaque pages cover the sky completely; while one is open the sky
+  /// stops moving and the tilt sensor rests. See [DriftHide].
+  void hideIn() {
+    _hiders++;
+    _tilt.stop();
+  }
+
+  void hideOut() {
+    _hiders = math.max(0, _hiders - 1);
+    if (_hiders == 0 && _timer != null && !_reduceMotion) _tilt.start();
+  }
+
   void start() {
     if (_timer != null) return;
     _clock.start();
     _last = _clock.elapsedMicroseconds / 1e6;
     _timer = Timer.periodic(const Duration(microseconds: 1000000 ~/ _fps), (_) => _tick());
-    if (!_reduceMotion) _tilt.start();
+    if (!_reduceMotion && _hiders == 0) _tilt.start();
   }
 
   void stop() {
@@ -125,6 +138,10 @@ class DriftController extends ChangeNotifier {
   }
 
   void _tick() {
+    if (_hiders > 0) {
+      _last = _clock.elapsedMicroseconds / 1e6;
+      return;
+    }
     // Muted pages barely move, so they get every other frame.
     _odd = !_odd;
     if (_mute > .99 && _muters > 0 && _odd) return;
@@ -354,6 +371,38 @@ class _DriftMuteState extends State<DriftMute> {
   @override
   void dispose() {
     _drift?.muteOut();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+/// Rests the sky while this widget is on screen, for opaque pages that
+/// cover it completely (the diary).
+class DriftHide extends StatefulWidget {
+  const DriftHide({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<DriftHide> createState() => _DriftHideState();
+}
+
+class _DriftHideState extends State<DriftHide> {
+  DriftController? _drift;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_drift != null) return;
+    final scope = context.getElementForInheritedWidgetOfExactType<Drift>();
+    if (scope != null) _drift = Drift.read(context)..hideIn();
+  }
+
+  @override
+  void dispose() {
+    _drift?.hideOut();
     super.dispose();
   }
 

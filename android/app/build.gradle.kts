@@ -25,11 +25,25 @@ android {
         versionName = flutter.versionName
     }
 
+    // Releases are signed with AMN's own key, which the release workflow
+    // (.github/workflows/release.yml) restores from a GitHub secret and points
+    // to with AMN_KEYSTORE. Without it, a local build falls back to this
+    // machine's debug key: fine to run, but it won't install over a release.
+    val releaseKey = System.getenv("AMN_KEYSTORE")?.let(::file)?.takeIf { it.exists() }
+    signingConfigs {
+        if (releaseKey != null) {
+            create("release") {
+                storeFile = releaseKey
+                storePassword = System.getenv("AMN_KEYSTORE_PASSWORD") ?: "android"
+                keyAlias = System.getenv("AMN_KEY_ALIAS") ?: "androiddebugkey"
+                keyPassword = System.getenv("AMN_KEY_PASSWORD") ?: "android"
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (releaseKey != null) "release" else "debug")
         }
     }
 }

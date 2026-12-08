@@ -6,10 +6,10 @@
 # the APK is attached to the run instead of a release.
 #
 # Secrets (Settings → Secrets and variables → Actions):
-#   AMN_KEYSTORE_BASE64    the keystore every AMN release is signed with, base64
-#   AMN_KEYSTORE_PASSWORD  optional; "android" for a debug keystore
-#   AMN_KEY_ALIAS          optional; "androiddebugkey" for a debug keystore
-#   AMN_KEY_PASSWORD       optional; "android" for a debug keystore
+#   AMN_KEYSTORE_BASE64    AMN's release keystore (amn-release.jks), base64
+#   AMN_KEYSTORE_PASSWORD  its password
+#   AMN_KEY_ALIAS          amn
+#   AMN_KEY_PASSWORD       the same password
 name: Release
 
 on:
@@ -24,9 +24,9 @@ concurrency:
   group: release-${{ github.ref }}
 
 env:
-  # The certificate the phone already trusts. A build signed with anything
+  # AMN's release certificate (from 0.4.0 on). A build signed with anything
   # else can't install over AMN, so the workflow stops instead.
-  AMN_CERT_SHA256: 67d229a818a4ae6f677937d7ca58d796ba2dbca99fe4d4feec8a08b3cc97bc6a
+  AMN_CERT_SHA256: 8b49b0fcb46c181c881a6cbaccde2f335cd57b9c4b09f9f99ca3a8a38315032a
 
 jobs:
   release:
@@ -99,9 +99,10 @@ jobs:
           echo "Using $apksigner"
           out=$("$apksigner" verify --print-certs "$APK")
           echo "$out"
-          # Newer apksigners label signers by SDK range instead of "#1"; read
-          # every signer and require exactly one certificate: AMN's.
-          certs=$(echo "$out" | sed -n 's/^Signer .* certificate SHA-256 digest: //p' | sort -u)
+          # apksigner's wording varies by version ("Signer #1 certificate",
+          # "V2 Signer: certificate", ...). Read every certificate it lists and
+          # require exactly one: AMN's.
+          certs=$(echo "$out" | sed -n 's/.*certificate SHA-256 digest: //p' | sort -u)
           if [ "$certs" != "$AMN_CERT_SHA256" ]; then
             echo "::error::Signed with ${certs:-an unreadable certificate}, not AMN's key. Check the AMN_KEYSTORE_BASE64 secret."
             exit 1

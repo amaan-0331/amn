@@ -43,9 +43,6 @@ class Updates extends ChangeNotifier {
   double? progress;
   String? error;
 
-  /// A check has finished, so "no update" means up to date.
-  bool checked = false;
-
   /// AMN installed its last update itself, so Android usually won't ask to confirm the next.
   bool silent = false;
 
@@ -67,7 +64,6 @@ class Updates extends ChangeNotifier {
       await _readInstalled();
       await _checkPatch();
       await _checkRelease();
-      checked = true;
       _set(UpdatePhase.idle);
     } catch (e) {
       error = 'Couldn\'t check for updates: ${_short(e)}';

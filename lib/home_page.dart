@@ -95,8 +95,18 @@ class _HomePageState extends State<HomePage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('AMN', style: AmnType.display(22, color: g.ink, letterSpacing: 1.4)),
-                    const SizedBox(height: 28),
+                    // The update button sits across from the title; the row keeps the title's height.
+                    SizedBox(
+                      height: 28,
+                      child: Row(
+                        children: [
+                          Text('AMN', style: AmnType.display(22, color: g.ink, letterSpacing: 1.4)),
+                          const Spacer(),
+                          const SizedBox(width: 40, child: OverflowBox(maxHeight: 40, child: UpdateButton())),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 22),
                     Text(_greeting(_now.hour), style: text.titleSmall?.copyWith(color: g.sub, fontWeight: FontWeight.w600)),
                     Text(_time(_now, _h24), style: text.displayLarge),
                     const SizedBox(height: 4),
@@ -112,8 +122,6 @@ class _HomePageState extends State<HomePage> {
                     _WidgetsCard(placed: _placed, zones: _zones),
                     const SizedBox(height: 12),
                     const _LabCard(),
-                    const SizedBox(height: 8),
-                    const VersionLine(),
                   ],
                 ),
               ),

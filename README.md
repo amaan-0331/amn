@@ -104,8 +104,9 @@ When AMN starts, it checks GitHub Releases and Shorebird, and asks before updati
   (`auto_update: false` in `shorebird.yaml`). Patches can't change Kotlin, the manifest, plugins
   or assets: those need a new version.
 
-A new version wins over a patch. **Later** skips the update until the next start. The line under
-the home cards shows the version and patch; tap it to check again.
+A new version wins over a patch. Both open the update sheet (`lib/update/update_flow.dart`).
+**Later** closes it; while an update is waiting, a button across from the AMN title on Home opens
+it again.
 
 One-time setup for patches:
 

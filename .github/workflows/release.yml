@@ -64,7 +64,7 @@ jobs:
       - run: flutter analyze
       - run: flutter test
       - run: flutter test
-        working-directory: packages/amn_ui
+        working-directory: packages/amn_widgets
 
       - name: Restore the signing key
         env:

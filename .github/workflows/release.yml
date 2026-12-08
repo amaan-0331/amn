@@ -92,12 +92,18 @@ jobs:
           cp build/app/outputs/flutter-apk/app-release.apk "amn-${{ steps.version.outputs.version }}.apk"
 
       - name: Check the signature
+        env:
+          APK: amn-${{ steps.version.outputs.version }}.apk
         run: |
-          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
-          cert=$("$apksigner" verify --print-certs "amn-${{ steps.version.outputs.version }}.apk" \
-            | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
-          if [ "$cert" != "$AMN_CERT_SHA256" ]; then
-            echo "::error::Signed with $cert, not AMN's key. Check the AMN_KEYSTORE_BASE64 secret."
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          echo "Using $apksigner"
+          out=$("$apksigner" verify --print-certs "$APK")
+          echo "$out"
+          # Newer apksigners label signers by SDK range instead of "#1"; read
+          # every signer and require exactly one certificate: AMN's.
+          certs=$(echo "$out" | sed -n 's/^Signer .* certificate SHA-256 digest: //p' | sort -u)
+          if [ "$certs" != "$AMN_CERT_SHA256" ]; then
+            echo "::error::Signed with ${certs:-an unreadable certificate}, not AMN's key. Check the AMN_KEYSTORE_BASE64 secret."
             exit 1
           fi
 

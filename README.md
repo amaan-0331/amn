@@ -50,6 +50,28 @@ you leave the app. **Restore from a backup** reads a zip like that back.
 
 The diary text (not the photos) is also part of Android's own Google backup.
 
+## Prayer times
+
+UAE prayer times from Awqaf's official timetable (41 timetable zones, 319 areas). Like
+the widgets' data, Kotlin owns it so home-screen widgets can use it with the app closed:
+
+- the bundled table is an Android asset of amn_widgets
+  (`packages/amn_widgets/android/src/main/assets/prayer/uae.json`);
+- `PrayerStore` (`data/PrayerData.kt`) keeps the chosen area and the zones from the last
+  refresh, and `Awqaf` fetches them; `core/PrayerTimes.kt` works out a day's times and
+  the next prayer;
+- the app's prayer page reads and writes all of it through the amn/widgets channel
+  (`PrayerBridge`), and does its own chart maths in `lib/prayer/`.
+
+Awqaf's table is the same every year, so the bundle doesn't go stale; Refresh fetches it
+again to pick up any revision. If Awqaf changes its access key or response format, Refresh
+says so and the current table stays in use; update `tool/prayer/fetch.py` and `Awqaf` in
+`data/PrayerData.kt`, then rebuild:
+
+```
+python3 tool/prayer/fetch.py
+```
+
 ## Widget lab
 
 AMN's home screen has a **Widget lab** button (debug and release builds). It renders every widget size through the
@@ -69,6 +91,7 @@ Asia/Dubai), `kind` (weather, clock, both), `cw` (0 hides the clock's weather), 
 - Weather icons: [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) © Microsoft, MIT License
   (see `packages/amn_widgets/third_party/fluent-emoji/LICENSE`). Night partly-cloudy and fog are
   composites of those images.
+- Prayer times: [General Authority of Islamic Affairs, Endowments and Zakat](https://www.awqaf.gov.ae/prayer-times) (Awqaf), official UAE timetable.
 - Weather data and city search: [Open-Meteo](https://open-meteo.com), CC BY 4.0.
 - Diary type: [Literata](https://github.com/googlefonts/literata) and [Inter](https://github.com/rsms/inter),
   SIL Open Font License 1.1 (see `third_party/literata/OFL.txt` and `third_party/inter/OFL.txt`).

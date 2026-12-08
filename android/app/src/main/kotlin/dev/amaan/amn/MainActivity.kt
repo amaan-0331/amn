@@ -10,6 +10,9 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
 class MainActivity : FlutterActivity() {
+    /** A widget tap can open a page directly; see PrayerWidget.EXTRA_ROUTE in amn_widgets. */
+    override fun getInitialRoute(): String? = intent.getStringExtra("dev.amaan.amn.ROUTE") ?: super.getInitialRoute()
+
     private var pending: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {

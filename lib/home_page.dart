@@ -6,6 +6,8 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/material.dart';
 
 import 'diary/diary_shell.dart';
+import 'prayer/prayer_page.dart';
+import 'prayer/prayer_store.dart';
 
 /// Home: a greeting and the time over the full sky, the widgets you've
 /// placed, and the way into the widget lab.
@@ -98,6 +100,8 @@ class _HomePageState extends State<HomePage> {
                     const _SkyChip(),
                     const Spacer(),
                     const SizedBox(height: 24),
+                    _PrayerCard(now: _now),
+                    const SizedBox(height: 12),
                     const _DiaryCard(),
                     const SizedBox(height: 12),
                     _WidgetsCard(placed: _placed, zones: _zones),
@@ -268,6 +272,49 @@ class _WidgetRow extends StatelessWidget {
       };
 }
 
+/// The next prayer for the chosen area; opens the prayer times page.
+class _PrayerCard extends StatelessWidget {
+  const _PrayerCard({required this.now});
+
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final g = AmnGlass.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    return FutureBuilder<PrayerStore>(
+      future: PrayerStore.instance,
+      builder: (context, snap) {
+        final s = snap.data;
+        final next = s?.table.next(s.area.zone, now);
+        return Glass(
+          child: ListTile(
+            onTap: () => Navigator.of(context).pushNamed('/prayer'),
+            contentPadding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
+            leading: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(color: g.tint, shape: BoxShape.circle, border: Border.all(color: g.edge)),
+              child: Icon(FluentIcons.building_mosque_24_regular, size: 22, color: g.ink),
+            ),
+            title: Text(next == null ? 'Prayer times' : '${next.prayer.label} ${untilLabel(next.at.difference(now))}',
+                style: const TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text(s == null ? 'UAE · official Awqaf times' : '${s.area.name} · ${s.emirate}', maxLines: 1, overflow: TextOverflow.ellipsis),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (next != null) BigTime(next.hhmm, size: 24),
+                const SizedBox(width: 4),
+                Icon(FluentIcons.chevron_right_20_regular, size: 20, color: scheme.primary),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
 /// The way into the diary.
 class _DiaryCard extends StatelessWidget {
   const _DiaryCard();
@@ -276,27 +323,18 @@ class _DiaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final g = AmnGlass.of(context);
     return Glass(
-      child: InkWell(
+      child: ListTile(
         onTap: () => Navigator.of(context).push(DiaryShell.route()),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 14, 14, 14),
-          child: Row(
-            children: [
-              Icon(FluentIcons.book_24_regular, color: g.ink),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Diary', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-                    Text('Your days, your people, your lines', style: TextStyle(fontSize: 12.5, color: g.sub)),
-                  ],
-                ),
-              ),
-              Icon(FluentIcons.chevron_right_20_regular, size: 20, color: Theme.of(context).colorScheme.primary),
-            ],
-          ),
+        contentPadding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
+        leading: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(color: g.tint, shape: BoxShape.circle, border: Border.all(color: g.edge)),
+          child: Icon(FluentIcons.book_24_regular, size: 22, color: g.ink),
         ),
+        title: const Text('Diary', style: TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: const Text('Your days, your people, your lines', maxLines: 1, overflow: TextOverflow.ellipsis),
+        trailing: Icon(FluentIcons.chevron_right_20_regular, size: 20, color: Theme.of(context).colorScheme.primary),
       ),
     );
   }

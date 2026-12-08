@@ -15,6 +15,10 @@ import 'package:shorebird_code_push/shorebird_code_push.dart';
 ///   AMN again.
 /// - **a Shorebird patch** (Dart-only changes). Shorebird's own background download is off
 ///   (`auto_update: false` in shorebird.yaml), so a patch is only applied when you agree.
+///
+/// Shorebird patches carry no notes, so the patch workflow adds each patch's notes to its
+/// version's GitHub release as a `## Patch <n>` section (tool/release_notes.sh). [changes] reads
+/// every release since the installed one, so someone skipping versions sees all they missed.
 class Updates extends ChangeNotifier {
   Updates._() {
     _channel.setMethodCallHandler(_onNative);
@@ -23,7 +27,8 @@ class Updates extends ChangeNotifier {
   static final Updates instance = Updates._();
 
   static const _channel = MethodChannel('dev.amaan.amn/updater');
-  static const _latest = 'https://api.github.com/repos/amaan-0331/amn/releases/latest';
+  /// Newest first. 30 is plenty: older notes than that would never fit the update sheet anyway.
+  static const _releases = 'https://api.github.com/repos/amaan-0331/amn/releases?per_page=30';
 
   final _shorebird = ShorebirdUpdater();
   bool _checking = false;
@@ -37,6 +42,11 @@ class Updates extends ChangeNotifier {
 
   /// A Shorebird patch for this version that isn't running yet.
   bool patchAvailable = false;
+
+  /// What the waiting update brings that this install doesn't have, newest first: the notes of
+  /// every newer version up to [release], and of the patches in between. With only a patch
+  /// waiting, the notes of this version's patches after [patch].
+  List<Change> changes = const [];
   bool _patchDownloaded = false;
 
   UpdatePhase phase = UpdatePhase.idle;
@@ -63,7 +73,7 @@ class Updates extends ChangeNotifier {
     try {
       await _readInstalled();
       await _checkPatch();
-      await _checkRelease();
+      await _checkReleases();
       _set(UpdatePhase.idle);
     } catch (e) {
       error = 'Couldn\'t check for updates: ${_short(e)}';
@@ -137,18 +147,29 @@ class Updates extends ChangeNotifier {
     }
   }
 
-  Future<void> _checkRelease() async {
-    final res = await http.get(Uri.parse(_latest), headers: {
+  Future<void> _checkReleases() async {
+    final res = await http.get(Uri.parse(_releases), headers: {
       'Accept': 'application/vnd.github+json',
       'User-Agent': 'amn-updater',
     }).timeout(const Duration(seconds: 20));
     if (res.statusCode == 404) {
       release = null;
+      changes = const [];
       return;
     }
     if (res.statusCode != 200) throw HttpException('GitHub answered ${res.statusCode}');
-    final r = Release.fromJson(jsonDecode(res.body) as Map<String, Object?>);
-    release = r != null && version != null && newer(r.version, version!) ? r : null;
+    final all = [
+      for (final json in (jsonDecode(res.body) as List).cast<Map<String, Object?>>())
+        if (json['draft'] != true && json['prerelease'] != true) ?Release.fromJson(json),
+    ];
+    final v = version;
+    if (v == null) {
+      release = null;
+      changes = const [];
+      return;
+    }
+    release = newest(all, after: v);
+    changes = changesSince(all, version: v, patch: patch ?? 0, upTo: release?.version);
   }
 
   Future<void> _download(Release r, File file) async {
@@ -232,6 +253,44 @@ class Updates extends ChangeNotifier {
     }
     return false;
   }
+
+  static bool _same(String a, String b) => !newer(a, b) && !newer(b, a);
+
+  /// The newest of [releases] that is newer than [after], if any.
+  @visibleForTesting
+  static Release? newest(Iterable<Release> releases, {required String after}) {
+    Release? best;
+    for (final r in releases) {
+      if (newer(r.version, after) && (best == null || newer(r.version, best.version))) best = r;
+    }
+    return best;
+  }
+
+  /// What updating from [version] with [patch] running brings, newest first (see [changes]).
+  ///
+  /// Going to version [upTo], that's each version after [version] up to [upTo], with the patches
+  /// of the versions in between (their fixes are in the newer versions too), and this version's
+  /// patches after [patch]. [upTo]'s own patches aren't included: AMN offers them once it runs
+  /// [upTo]. Without [upTo], only a patch is waiting, and it brings this version's patches after
+  /// [patch] (a Shorebird patch holds all the patches before it).
+  @visibleForTesting
+  static List<Change> changesSince(Iterable<Release> releases, {required String version, required int patch, String? upTo}) {
+    final sorted = releases.toList()..sort((a, b) => newer(a.version, b.version) ? -1 : (newer(b.version, a.version) ? 1 : 0));
+    List<Change> patchesOf(Release r, {int after = 0}) => [
+          for (final e in (r.patches.entries.where((e) => e.key > after).toList()..sort((a, b) => b.key - a.key)))
+            Change(r.version, e.value, patch: e.key),
+        ];
+    final out = <Change>[];
+    for (final r in sorted) {
+      if (_same(r.version, version)) {
+        out.addAll(patchesOf(r, after: patch));
+      } else if (upTo != null && newer(r.version, version) && !newer(r.version, upTo)) {
+        if (!_same(r.version, upTo)) out.addAll(patchesOf(r));
+        out.add(Change(r.version, r.summary));
+      }
+    }
+    return out;
+  }
 }
 
 enum UpdatePhase { idle, checking, needsPermission, downloading, installing, confirming, patching, failed }
@@ -264,15 +323,49 @@ class Release {
   final int size;
   final String notes;
 
-  /// The release notes as plain lines for the update dialog: no Install section, no markdown.
-  List<String> get summary {
-    final out = <String>[];
+  /// The release notes as plain lines for the update sheet: no Install or Patch sections, no
+  /// markdown.
+  List<String> get summary => _sections().release;
+
+  /// Each Shorebird patch's notes on this version, as plain lines, by patch number: the release's
+  /// `## Patch <n>` sections, which the patch workflow adds (tool/release_notes.sh).
+  Map<int, List<String>> get patches => _sections().patches;
+
+  static final _patchHeading = RegExp(r'^##\s+Patch\s+(\d+)\s*$', caseSensitive: false);
+
+  ({List<String> release, Map<int, List<String>> patches}) _sections() {
+    final release = <String>[];
+    final patches = <int, List<String>>{};
+    var into = release;
     for (final raw in notes.split('\n')) {
       final line = raw.trim();
       if (line.startsWith('## Install')) break;
+      final heading = _patchHeading.firstMatch(line);
+      if (heading != null) {
+        into = patches.putIfAbsent(int.parse(heading[1]!), () => []);
+        continue;
+      }
       if (line.isEmpty || line.startsWith('#')) continue;
-      out.add(line.replaceFirst(RegExp(r'^[-*]\s+'), '• ').replaceAll('**', ''));
+      into.add(line.replaceFirst(RegExp(r'^[-*]\s+'), '• ').replaceAll('**', ''));
     }
-    return out;
+    return (release: release, patches: patches);
   }
+}
+
+/// Something an update brings: a version's release notes, or one of its patches' notes.
+class Change {
+  const Change(this.version, this.lines, {this.patch});
+
+  final String version;
+
+  /// The Shorebird patch number, or null for the version's own release notes.
+  final int? patch;
+
+  /// Plain lines, bullets as `• `.
+  final List<String> lines;
+
+  String get title => patch == null ? 'AMN $version' : 'AMN $version · patch $patch';
+
+  @override
+  String toString() => title;
 }

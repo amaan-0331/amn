@@ -100,7 +100,8 @@ class UpdateSheet extends StatelessWidget {
       builder: (context, _) {
         final g = AmnGlass.of(context);
         final r = u.release;
-        final lines = r?.summary ?? const <String>[];
+        final changes = u.changes;
+        final fallback = r != null ? 'Improvements and fixes.' : 'A small fix for this version of AMN.';
         return PopScope(
           canPop: !u.busy && u.phase != UpdatePhase.confirming,
           child: SafeArea(
@@ -142,15 +143,24 @@ class UpdateSheet extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 18),
-                    if (lines.isNotEmpty)
+                    if (changes.isNotEmpty)
                       ConstrainedBox(
-                        constraints: const BoxConstraints(maxHeight: 240),
+                        constraints: const BoxConstraints(maxHeight: 280),
                         child: SingleChildScrollView(
-                          child: Column(children: [for (final l in lines) _Note(l)]),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (final (i, c) in changes.indexed) ...[
+                                // One change is what the title already names; more get their own.
+                                if (changes.length > 1) _ChangeTitle(c.title, first: i == 0),
+                                if (c.lines.isEmpty) _Note(fallback) else for (final l in c.lines) _Note(l),
+                              ],
+                            ],
+                          ),
                         ),
                       )
                     else
-                      _Note(r != null ? 'Improvements and fixes.' : 'A small fix for this version of AMN.'),
+                      _Note(fallback),
                     const SizedBox(height: 6),
                     Text(
                       [
@@ -306,6 +316,23 @@ class _Progress extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Names a version or patch in the update sheet's notes when there's more than one.
+class _ChangeTitle extends StatelessWidget {
+  const _ChangeTitle(this.text, {required this.first});
+
+  final String text;
+  final bool first;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.only(top: first ? 0 : 8, bottom: 8),
+        child: Text(
+          text.toUpperCase(),
+          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 1.2, color: AmnGlass.of(context).sub),
+        ),
+      );
 }
 
 class _Note extends StatelessWidget {

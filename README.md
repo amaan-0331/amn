@@ -105,17 +105,23 @@ A plain `flutter build apk --release` signs with the machine's debug key instead
 AMN updates itself, without the Play Store (`lib/update/`, `AppUpdater.kt`, `UpdatedReceiver.kt`).
 When AMN starts, it checks GitHub Releases and Shorebird, and asks before updating:
 
-- **New versions** (a newer `amn-<version>.apk` on GitHub Releases). AMN shows the release notes
-  and asks. **Update** downloads the APK with progress and installs it over AMN. The first time,
+- **New versions** (a newer `amn-<version>.apk` on GitHub Releases). AMN shows the notes of every
+  version and patch since the installed one, and asks. **Update** downloads the APK with progress and installs it over AMN. The first time,
   Android asks to allow installs from AMN and to confirm. After that AMN is its own installer, so
   updates usually install without a prompt. The APK must be signed with AMN's key; `AppUpdater`
   checks this before installing. Android stops AMN to replace it; `UpdatedReceiver` then opens it
   again. If Android blocks that, an "AMN updated · Tap to open" notification appears instead.
-- **Patches.** Dart-only changes ship as [Shorebird](https://shorebird.dev) patches: run the
-  **Patch** workflow (`.github/workflows/patch.yml`) after pushing to `main`. AMN asks, downloads
-  the patch, and restarts to use it. Shorebird's own background download is off
+- **Patches.** Dart-only changes ship as [Shorebird](https://shorebird.dev) patches: add a
+  `## Patch <n>` section to `docs/releases/<version>-patches.md` (newest at the top), push it with
+  the change to `main`, then run the **Patch** workflow (`.github/workflows/patch.yml`). AMN shows
+  the notes of the patches it doesn't have yet, asks, downloads the patch, and restarts to use it. Shorebird's own background download is off
   (`auto_update: false` in `shorebird.yaml`). Patches can't change Kotlin, the manifest, plugins
   or assets: those need a new version.
+
+Shorebird patches carry no notes, so they live on GitHub too: `tool/release_notes.sh` builds each
+release's notes from `docs/releases/<version>.md` and `<version>-patches.md`, and both workflows
+publish it. The Patch workflow stops before building if the next patch number has no notes, and
+it says which number that is.
 
 A new version wins over a patch. Both open the update sheet (`lib/update/update_flow.dart`).
 **Later** closes it; while an update is waiting, a button across from the AMN title on Home opens

@@ -2,6 +2,8 @@
 #
 # Release: bump `version` in pubspec.yaml, write docs/releases/<version>.md,
 # then push a tag:  git tag v0.4.0 && git push origin v0.4.0
+# The release notes are built by tool/release_notes.sh; AMN shows them when it
+# offers the update.
 # Test build: run this workflow by hand (Actions → Release → Run workflow);
 # the APK is attached to the run instead of a release.
 #
@@ -49,7 +51,7 @@ jobs:
             echo "::error::Tag $GITHUB_REF_NAME doesn't match pubspec.yaml version $version"
             exit 1
           fi
-          if [ "$GITHUB_REF_TYPE" = tag ] && [ ! -f "docs/releases/$version.md" ]; then
+          if [ "$GITHUB_REF_TYPE" = tag ] && ! tool/release_notes.sh "$version" > /dev/null; then
             echo "::error::Write the release notes first: docs/releases/$version.md"
             exit 1
           fi
@@ -151,8 +153,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          {
-            cat "docs/releases/$VERSION.md"
-            printf '\n## Install\n\nAMN offers this update on its home screen. For a first install, download `amn-%s.apk` below and open it. It installs over earlier versions and keeps your widgets.\n' "$VERSION"
-          } > notes.md
+          tool/release_notes.sh "$VERSION" > notes.md
           gh release create "$GITHUB_REF_NAME" "amn-$VERSION.apk" --title "AMN $VERSION" --notes-file notes.md

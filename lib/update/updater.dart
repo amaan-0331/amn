@@ -14,9 +14,10 @@ final updater = SelfUpdater(
   repo: 'amaan-0331/amn',
   apkAsset: 'amn-{version}.apk',
   appName: 'AMN',
-  // As before: "AMN updated to <version> · Tap to open", on the channel AMN already made.
+  // "AMN updated to <version> · Tap to open", without a sound. A new channel: Android keeps the
+  // sound of the "updates" channel 0.10.x made.
   updatedNotification: const UpdatedNotification(
-    channelId: 'updates',
+    channelId: 'amn_updated',
     sound: false,
   ),
 );

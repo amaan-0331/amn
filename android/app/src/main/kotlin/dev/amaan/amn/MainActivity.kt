@@ -17,14 +17,14 @@ class MainActivity : FlutterActivity() {
     /** A widget tap can open a page directly; see PrayerWidget.EXTRA_ROUTE in amn_widgets. */
     override fun getInitialRoute(): String? = intent.getStringExtra("dev.amaan.amn.ROUTE") ?: super.getInitialRoute()
 
-    private var updater: AppUpdater? = null
     private var backup: MethodChannel? = null
     private var authPending: MethodChannel.Result? = null
     private var pickPending: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        updater = AppUpdater(this, flutterEngine.dartExecutor.binaryMessenger)
+        // APKs the old updater (before 0.11.0) downloaded; self_updater keeps its own folder.
+        File(cacheDir, "updates").deleteRecursively()
         QuickNoteActivity.mainDiary = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "amn/diary")
         val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "amn/backup")
         backup = channel
@@ -134,8 +134,6 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
-        updater?.dispose()
-        updater = null
         DriveBackup.listener = null
         QuickNoteActivity.mainDiary = null
         backup = null

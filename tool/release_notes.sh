@@ -2,7 +2,7 @@
 # Prints the GitHub release notes for an AMN version: docs/releases/<version>.md, then the
 # notes of its Shorebird patches (docs/releases/<version>-patches.md), then how to install.
 # release.yml and patch.yml publish this. AMN reads it to show what an update brings
-# (lib/update/updates.dart), so keep the `## Patch <n>` and `## Install` headings.
+# (package:self_updater), so keep the `## Patch <n>` and `## Install` headings.
 #
 #   tool/release_notes.sh 0.6.0                  # print the notes
 #   tool/release_notes.sh 0.6.0 --check-patch 3  # fail unless patch 3 has notes

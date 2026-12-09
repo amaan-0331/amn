@@ -111,15 +111,17 @@ A plain `flutter build apk --release` signs with the machine's debug key instead
 
 ## Updates
 
-AMN updates itself, without the Play Store (`lib/update/`, `AppUpdater.kt`, `UpdatedReceiver.kt`).
+AMN updates itself, without the Play Store, with [self_updater](https://github.com/amaan-0331/self_updater)
+(set up in `lib/update/updater.dart`; the update sheet is AMN's own).
 When AMN starts, it checks GitHub Releases and Shorebird, and asks before updating:
 
 - **New versions** (a newer `amn-<version>.apk` on GitHub Releases). AMN shows the notes of every
   version and patch since the installed one, and asks. **Update** downloads the APK with progress and installs it over AMN. The first time,
   Android asks to allow installs from AMN and to confirm. After that AMN is its own installer, so
-  updates usually install without a prompt. The APK must be signed with AMN's key; `AppUpdater`
-  checks this before installing. Android stops AMN to replace it; `UpdatedReceiver` then opens it
-  again. If Android blocks that, an "AMN updated · Tap to open" notification appears instead.
+  updates install without a prompt (`UPDATE_PACKAGES_WITHOUT_USER_ACTION`). The APK must be signed
+  with AMN's key; the updater checks this before installing. Android stops AMN to replace it, and
+  AMN opens again. If Android blocks that, an "AMN updated to <version> · Tap to open"
+  notification appears instead.
 - **Patches.** Dart-only changes ship as [Shorebird](https://shorebird.dev) patches: add a
   `## Patch <n>` section to `docs/releases/<version>-patches.md` (newest at the top), push it with
   the change to `main`, then run the **Patch** workflow (`.github/workflows/patch.yml`). AMN shows

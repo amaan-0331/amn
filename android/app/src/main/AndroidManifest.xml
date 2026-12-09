@@ -1,8 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
-    <!-- In-app updates from GitHub Releases (AppUpdater.kt). -->
+    <!-- In-app updates from GitHub Releases (package:self_updater, lib/update/). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- "AMN updated · Tap to open", if Android won't let AMN reopen itself (UpdatedReceiver.kt). -->
+    <!-- After the first update, Android installs the next ones without asking. -->
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+    <!-- "AMN updated to <version> · Tap to open", if Android won't let AMN reopen itself. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application
         android:label="AMN"
@@ -47,7 +49,7 @@
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
             android:windowSoftInputMode="adjustResize|stateVisible" />
-        <!-- Opens AMN again after it updated itself. -->
+        <!-- Opens AMN again after 0.10.x updated it (UpdatedReceiver.kt); delete later. -->
         <receiver
             android:name=".UpdatedReceiver"
             android:exported="false">

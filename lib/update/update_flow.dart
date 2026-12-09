@@ -1,8 +1,9 @@
 import 'package:amn_ui/amn_ui.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:self_updater/self_updater.dart';
 
-import 'updates.dart';
+import 'updater.dart';
 
 bool _askedThisLaunch = false;
 
@@ -11,7 +12,7 @@ bool _askedThisLaunch = false;
 Future<void> offerUpdates(BuildContext context) async {
   if (_askedThisLaunch) return;
   _askedThisLaunch = true;
-  final u = Updates.instance;
+  final u = updater;
   await u.check();
   if (context.mounted && u.hasUpdate) await showUpdateSheet(context);
 }
@@ -34,7 +35,7 @@ class UpdateButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final u = Updates.instance;
+    final u = updater;
     return ListenableBuilder(
       listenable: u,
       builder: (context, _) => AnimatedSwitcher(
@@ -94,7 +95,7 @@ class UpdateSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final u = Updates.instance;
+    final u = updater;
     return ListenableBuilder(
       listenable: u,
       builder: (context, _) {
@@ -152,7 +153,7 @@ class UpdateSheet extends StatelessWidget {
                             children: [
                               for (final (i, c) in changes.indexed) ...[
                                 // One change is what the title already names; more get their own.
-                                if (changes.length > 1) _ChangeTitle(c.title, first: i == 0),
+                                if (changes.length > 1) _ChangeTitle('AMN ${c.title}', first: i == 0),
                                 if (c.lines.isEmpty) _Note(fallback) else for (final l in c.lines) _Note(l),
                               ],
                             ],
@@ -164,7 +165,7 @@ class UpdateSheet extends StatelessWidget {
                     const SizedBox(height: 6),
                     Text(
                       [
-                        if (u.label.isNotEmpty) 'You have ${u.label}',
+                        if (u.version != null) 'You have ${u.label}',
                         if (r == null)
                           'AMN restarts to finish'
                         else if (u.silent)
@@ -206,7 +207,7 @@ class UpdateSheet extends StatelessWidget {
 class _Footer extends StatelessWidget {
   const _Footer({super.key, required this.u});
 
-  final Updates u;
+  final SelfUpdater u;
 
   @override
   Widget build(BuildContext context) {
@@ -272,7 +273,7 @@ class _Footer extends StatelessWidget {
 class _Progress extends StatelessWidget {
   const _Progress({required this.u});
 
-  final Updates u;
+  final SelfUpdater u;
 
   @override
   Widget build(BuildContext context) {

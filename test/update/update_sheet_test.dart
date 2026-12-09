@@ -5,12 +5,16 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:amn/update/update_flow.dart';
-import 'package:amn/update/updates.dart';
+import 'package:amn/update/updater.dart';
 import 'package:amn_ui/amn_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:self_updater/self_updater.dart';
+// The same notes logic the updater uses, to build what the sheet shows.
+// ignore: implementation_imports
+import 'package:self_updater/src/release.dart' show changesSince;
 
 Future<void> _fonts() async {
   Future<void> load(String family, List<String> files) async {
@@ -46,8 +50,12 @@ Future<void> _shot(WidgetTester t, String name) async {
   });
 }
 
-Release _release(String version, String notes) =>
-    Release(version: version, url: '', assetName: 'amn-$version.apk', size: 0, notes: notes);
+Release _release(String version, String notes) => Release(
+      version: version,
+      tag: 'v$version',
+      notes: notes,
+      apk: ApkAsset(name: 'amn-$version.apk', url: '', size: 0),
+    );
 
 final _releases = [
   _release(
@@ -68,14 +76,17 @@ void main() {
     t.view.physicalSize = const Size(390 * 3, 844 * 3);
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
-    Updates.instance
-      ..version = version
-      ..patch = patch == 0
-          ? null
-          : patch // Shorebird reports no patch, not patch 0
+    updater
+      ..installed = Installed(
+        version: version,
+        buildNumber: 1,
+        patch: patch == 0 ? null : patch, // Shorebird reports no patch, not patch 0
+        installer: 'dev.amaan.amn',
+        selfInstalled: true,
+      )
       ..release = release
       ..patchAvailable = release == null
-      ..changes = Updates.changesSince(_releases, version: version, patch: patch, upTo: release?.version);
+      ..changes = changesSince(_releases, version: version, patch: patch, upTo: release?.version);
     // Android draws AMN's text in its system font; tests have none, so Inter stands in.
     final theme = AmnTheme.build(Brightness.dark, const Color(0xFF7C9CFF));
     await t.pumpWidget(

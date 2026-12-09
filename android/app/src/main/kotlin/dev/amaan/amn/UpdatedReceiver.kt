@@ -11,6 +11,11 @@ import android.content.Intent
 import android.content.pm.PackageManager
 
 /**
+ * Only for the update from 0.10.x: that version's own updater installs the first version that
+ * uses package:self_updater, and set this receiver's flag, not the package's. Once every phone
+ * runs 0.11.0 or later nothing sets the flag any more, so this can be deleted (with its manifest
+ * entry).
+ *
  * Opens AMN again after it updated itself (AppUpdater): Android stops the app to replace it.
  *
  * Android may block an activity start from the background. So this also posts an "AMN updated"

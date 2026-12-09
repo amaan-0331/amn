@@ -5,7 +5,6 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import androidx.glance.appwidget.GlanceAppWidgetManager
 import dev.amaan.amn.widgets.config.PREVIEW_VIEW_TYPE
 import dev.amaan.amn.widgets.config.PreviewViewFactory
 import dev.amaan.amn.widgets.config.WidgetConfigActivity
@@ -32,6 +31,7 @@ import dev.amaan.amn.widgets.glance.ClockWidget
 import dev.amaan.amn.widgets.glance.ClockWidgetReceiver
 import dev.amaan.amn.widgets.glance.WeatherWidget
 import dev.amaan.amn.widgets.glance.WeatherWidgetReceiver
+import dev.amaan.amn.widgets.glance.glanceIdOf
 import dev.amaan.amn.widgets.glance.redraw
 import dev.amaan.amn.widgets.glance.redrawAll
 import io.flutter.embedding.engine.plugins.FlutterPlugin
@@ -104,12 +104,13 @@ class AmnWidgetsPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activit
                 val kind = call.argument<String>("kind")
                 val settings = call.argument<Map<String, Any?>>("settings") ?: emptyMap()
                 scope.launch {
-                    val glanceId = runCatching { GlanceAppWidgetManager(appContext).getGlanceIdBy(id) }.getOrNull()
                     if (kind == "clock") {
                         val clock = ClockSettings.from(settings, store.clock(id))
                         store.saveClock(id, clock)
+                        // Only a clock is drawn or scheduled; any other widget with this number is left alone.
+                        val glanceId = glanceIdOf(appContext, id, ClockWidgetReceiver::class.java)
                         glanceId?.let { ClockWidget().redraw(appContext, it) }
-                        if (clock.timeZone != null) ClockSchedule.scheduleNext(appContext, id, clock)
+                        if (glanceId != null && clock.timeZone != null) ClockSchedule.scheduleNext(appContext, id, clock)
                         if (clock.showWeather) {
                             ClockWeather.ensure(appContext)
                             ClockWeather.now(appContext)

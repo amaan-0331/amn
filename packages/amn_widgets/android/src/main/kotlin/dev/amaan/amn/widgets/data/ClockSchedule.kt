@@ -3,7 +3,6 @@ package dev.amaan.amn.widgets.data
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
@@ -14,6 +13,8 @@ import dev.amaan.amn.widgets.core.ClockTimeline
 import dev.amaan.amn.widgets.core.SunDay
 import dev.amaan.amn.widgets.core.SunTimes
 import dev.amaan.amn.widgets.glance.ClockWidget
+import dev.amaan.amn.widgets.glance.ClockWidgetReceiver
+import dev.amaan.amn.widgets.glance.glanceIdOf
 import dev.amaan.amn.widgets.glance.WeatherWidget
 import dev.amaan.amn.widgets.glance.redraw
 import dev.amaan.amn.widgets.glance.redrawAll
@@ -59,11 +60,10 @@ object ClockSchedule {
     class ClockUpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
             val id = inputData.getInt(KEY_ID, -1)
-            val glanceId = runCatching { GlanceAppWidgetManager(applicationContext).getGlanceIdBy(id) }.getOrNull()
-            if (glanceId != null) {
-                ClockWidget().redraw(applicationContext, glanceId)
-                scheduleNext(applicationContext, id, WidgetStore(applicationContext).clock(id))
-            }
+            // Not a clock (removed, or the number now belongs to another widget): stop, don't reschedule.
+            val glanceId = glanceIdOf(applicationContext, id, ClockWidgetReceiver::class.java) ?: return Result.success()
+            ClockWidget().redraw(applicationContext, glanceId)
+            scheduleNext(applicationContext, id, WidgetStore(applicationContext).clock(id))
             return Result.success()
         }
     }

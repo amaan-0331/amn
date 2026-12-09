@@ -81,8 +81,7 @@ class RefreshWeatherAction : ActionCallback {
 class RefreshTapWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val id = inputData.getInt("id", -1)
-        val glanceId = runCatching { GlanceAppWidgetManager(applicationContext).getGlanceIdBy(id) }.getOrNull()
-            ?: return Result.success()
+        val glanceId = glanceIdOf(applicationContext, id, WeatherWidgetReceiver::class.java) ?: return Result.success()
         var ok = false
         try {
             ok = id in WeatherRefresher.refresh(applicationContext, listOf(id))

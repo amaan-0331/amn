@@ -5,7 +5,6 @@ import 'package:amn_widgets/amn_widgets.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'diary/diary_shell.dart';
 import 'prayer/prayer_page.dart';
 import 'prayer/prayer_store.dart';
 import 'update/update_flow.dart';
@@ -116,8 +115,6 @@ class _HomePageState extends State<HomePage> {
                     const Spacer(),
                     const SizedBox(height: 24),
                     _PrayerCard(now: _now),
-                    const SizedBox(height: 12),
-                    const _DiaryCard(),
                     const SizedBox(height: 12),
                     _WidgetsCard(placed: _placed, zones: _zones),
                     const SizedBox(height: 12),
@@ -326,31 +323,6 @@ class _PrayerCard extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-}
-
-/// The way into the diary.
-class _DiaryCard extends StatelessWidget {
-  const _DiaryCard();
-
-  @override
-  Widget build(BuildContext context) {
-    final g = AmnGlass.of(context);
-    return Glass(
-      child: ListTile(
-        onTap: () => Navigator.of(context).push(DiaryShell.route()),
-        contentPadding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
-        leading: Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(color: g.tint, shape: BoxShape.circle, border: Border.all(color: g.edge)),
-          child: Icon(FluentIcons.book_24_regular, size: 22, color: g.ink),
-        ),
-        title: const Text('Diary', style: TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: const Text('Your days, your people, your lines', maxLines: 1, overflow: TextOverflow.ellipsis),
-        trailing: Icon(FluentIcons.chevron_right_20_regular, size: 20, color: Theme.of(context).colorScheme.primary),
-      ),
     );
   }
 }

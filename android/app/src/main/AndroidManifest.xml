@@ -32,31 +32,7 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- "Write in diary" when you hold AMN's icon. -->
-            <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
         </activity>
-        <!-- A quick diary note over the home screen, from the pencil widget or the shortcut.
-             Its own task, so closing it goes back to the home screen, not into AMN. -->
-        <activity
-            android:name=".QuickNoteActivity"
-            android:exported="true"
-            android:excludeFromRecents="true"
-            android:launchMode="singleTask"
-            android:taskAffinity="dev.amaan.amn.quicknote"
-            android:theme="@style/QuickNoteTheme"
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
-            android:hardwareAccelerated="true"
-            android:windowSoftInputMode="adjustResize|stateVisible" />
-        <!-- Opens AMN again after 0.10.x updated it (UpdatedReceiver.kt); delete later. -->
-        <receiver
-            android:name=".UpdatedReceiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-            </intent-filter>
-        </receiver>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

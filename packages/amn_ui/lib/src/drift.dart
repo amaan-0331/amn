@@ -379,7 +379,7 @@ class _DriftMuteState extends State<DriftMute> {
 }
 
 /// Rests the sky while this widget is on screen, for opaque pages that
-/// cover it completely (the diary).
+/// cover it completely.
 class DriftHide extends StatefulWidget {
   const DriftHide({super.key, required this.child});
 

@@ -25,11 +25,14 @@ Future<void> _fonts() async {
     await l.load();
   }
 
-  await load('Inter', [
-    'assets/fonts/Inter-Regular.ttf',
-    'assets/fonts/Inter-Medium.ttf',
-    'assets/fonts/Inter-SemiBold.ttf',
-  ]);
+  // Android's own Roboto, from the Flutter SDK (flutter test sets FLUTTER_ROOT).
+  final roboto = '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts';
+  final l = FontLoader('Roboto');
+  for (final w in ['Regular', 'Medium', 'Bold']) {
+    final f = File('$roboto/Roboto-$w.ttf');
+    if (f.existsSync()) l.addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
+  }
+  await l.load();
   await load('packages/amn_ui/BarlowCondensed', ['packages/amn_ui/assets/fonts/BarlowCondensed-Bold.ttf']);
   await load('packages/fluentui_system_icons/FluentSystemIcons-Regular', [
     'packages/fluentui_system_icons/fonts/FluentSystemIcons-Regular.ttf',
@@ -87,14 +90,14 @@ void main() {
       ..release = release
       ..patchAvailable = release == null
       ..changes = changesSince(_releases, version: version, patch: patch, upTo: release?.version);
-    // Android draws AMN's text in its system font; tests have none, so Inter stands in.
+    // Android draws AMN's text in its system font; tests have none, so Roboto stands in.
     final theme = AmnTheme.build(Brightness.dark, const Color(0xFF7C9CFF));
     await t.pumpWidget(
       RepaintBoundary(
         key: _key,
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
-          theme: theme.copyWith(textTheme: theme.textTheme.apply(fontFamily: 'Inter')),
+          theme: theme.copyWith(textTheme: theme.textTheme.apply(fontFamily: 'Roboto')),
           home: const Scaffold(
             backgroundColor: Color(0xFF151A2E),
             body: Align(alignment: Alignment.bottomCenter, child: UpdateSheet()),

@@ -24,7 +24,7 @@ internal fun Any?.renderVersion(): Long? = (this as? Preferences)?.get(RENDER_VE
 /**
  * The GlanceId for [appWidgetId], or null unless that widget is one of [receiver]'s.
  * Glance's getGlanceIdBy accepts any of this app's widgets, and drawing one with the wrong
- * GlanceAppWidget replaces it: a clock job once painted a clock over the diary pencil.
+ * GlanceAppWidget replaces it: a clock job once painted a clock over another widget.
  */
 fun glanceIdOf(context: Context, appWidgetId: Int, receiver: Class<out GlanceAppWidgetReceiver>): GlanceId? {
     val info = AppWidgetManager.getInstance(context).getAppWidgetInfo(appWidgetId) ?: return null

@@ -1,19 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android's own backup to the user's Google account (25 MB at most). The
-     diary's words go with it; its photos are too big to risk, so they're left
-     to the diary's own Google Drive backup (DriveBackup.kt). That backup's
-     settings stay behind too: a new phone starts unconnected, and offers to
-     restore the backup it finds once you sign in. -->
+<!-- Android's own backup to the user's Google account (25 MB at most) and to a new phone.
+     The diary moved to its own app, Me, in 0.12.0; AMN leaves the old diary folder on the
+     phone as it was, but keeps it out of AMN's backups: its photos could push the backup
+     over the limit, and the diary is backed up by Me now. -->
 <data-extraction-rules>
     <cloud-backup>
-        <exclude domain="root" path="app_flutter/diary/photos/" />
-        <exclude domain="root" path="app_flutter/diary/photos.restore/" />
-        <exclude domain="sharedpref" path="amn_backup.xml" />
-        <exclude domain="sharedpref" path="amn_local_backup.xml" />
+        <exclude domain="root" path="app_flutter/diary/" />
     </cloud-backup>
     <device-transfer>
-        <exclude domain="root" path="app_flutter/diary/photos.restore/" />
-        <exclude domain="sharedpref" path="amn_backup.xml" />
-        <exclude domain="sharedpref" path="amn_local_backup.xml" />
+        <exclude domain="root" path="app_flutter/diary/" />
     </device-transfer>
 </data-extraction-rules>

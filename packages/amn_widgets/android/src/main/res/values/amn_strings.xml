@@ -5,6 +5,4 @@
     <string name="amn_clock_widget_description">The time in one city you choose.</string>
     <string name="amn_prayer_widget_label">Prayer times</string>
     <string name="amn_prayer_widget_description">Today\'s official UAE prayer times for your area, and the next one.</string>
-    <string name="amn_note_widget_label">Write in diary</string>
-    <string name="amn_note_widget_description">One tap to write in your diary, without opening AMN.</string>
 </resources>

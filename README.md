@@ -5,14 +5,14 @@ widgets are native Android (Jetpack Glance) in their own package.
 
 ```
 lib/                      Flutter app shell and in-app tools
-  diary/                  Diary: Today, Write, Browse, entries, settings and backup
-    lines/                Lines: layout, animated painter, People and connection sheets
+  prayer/                 Prayer times page and its year chart
+  update/                 Update sheet (self_updater)
 packages/amn_widgets/     Home-screen widgets (Flutter plugin)
   lib/                    Edit pages, live preview, amn/widgets bridge
   android/…/widgets/
     core/                 Pure Kotlin: conditions, summary rules, palettes, offsets
     data/                 Settings, storage, Open-Meteo client, refresh and clock scheduling
-    glance/               Weather and clock widgets
+    glance/               Weather, clock and prayer widgets
     config/               Edit-page activity and preview platform view
 ```
 
@@ -35,42 +35,10 @@ Design spec: `docs/design/widgets-spec.html`.
 
 ## Diary
 
-A private diary, opened from the **Diary** card on AMN's home screen. It has three tabs:
-
-- **Diary**: write about today, or place an old memory as roughly as you remember it (a day,
-  a month, a year or "around").
-- **Lines**: your life and your people as animated lines. Partners twine together, children
-  branch off their parents, and tagged memories light up on each person's line.
-- **Browse**: search, a calendar, and filters by person, place, photos and feeling.
-
-**Write in diary**: the pencil widget (1×1), or "Write in diary" when you hold AMN's icon, opens a
-card over the home screen with the keyboard up: write, add photos, people, a feeling or a place,
-and Save (or Back, or a tap outside) puts it in the diary without opening AMN.
-`QuickNoteActivity` runs the Dart entry point `quickNote` (`lib/diary/quick_note.dart`) in its
-own engine, so it never holds the diary in memory alongside the app. The note is written to
-`diary/inbox/<id>.json`; if AMN has the diary open it takes the note in at once (`amn/diary`),
-otherwise the card does, and asks for a backup. Anything left in the inbox is taken in the next
-time the diary opens.
-
-Everything is stored on the phone in the app's private storage (`diary/diary.json`, plus a
-`photos/` folder). **Settings → Back up to Google Drive** works like WhatsApp's backup: pick a
-Google account once, and AMN keeps a copy in that account's Drive, in the hidden app folder
-only AMN can see (`drive.appdata` scope). `DriveBackup.kt` does the work through WorkManager,
-so it runs with the app closed: after you write (the default), daily, weekly or monthly, on
-Wi-Fi unless mobile data is allowed. Each photo is uploaded once; after that a backup sends the
-new `diary.json`. Signing in on a new phone finds the backup and offers to restore it.
-
-There's also a copy on the phone, on unless turned off (`LocalBackup.kt`): one zip in
-`Documents/AMN`, saved a little after you write. AMN adds it through MediaStore, which needs no
-permission, and files added that way stay when AMN is uninstalled. After a reinstall the file
-belongs to no app, so **Restore from this phone** opens the file picker at `Documents/AMN`; the
-file restored there is the one kept up to date from then on.
-
-Google sign-in needs an Android OAuth client in Google Cloud for `dev.amaan.amn`, one for each
-signing key's SHA-1 (the release key, and the debug key for local builds), with the Drive API
-turned on.
-
-The diary text (not the photos) is also part of Android's own Google backup.
+The diary moved to its own app, **Me** ([me-diary](https://github.com/amaan-0331/me-diary)), and
+was removed from AMN in 0.12.0. Restore Me from AMN's diary backup (the zip in `Documents/AMN`).
+AMN leaves the old diary files on the phone as they were (`app_flutter/diary/`) and keeps
+them out of its Android backup.
 
 ## Prayer times
 
@@ -178,7 +146,5 @@ Asia/Dubai), `kind` (weather, clock, both), `cw` (0 hides the clock's weather), 
   composites of those images.
 - Prayer times: [General Authority of Islamic Affairs, Endowments and Zakat](https://www.awqaf.gov.ae/prayer-times) (Awqaf), official UAE timetable.
 - Weather data and city search: [Open-Meteo](https://open-meteo.com), CC BY 4.0.
-- Diary type: [Literata](https://github.com/googlefonts/literata) and [Inter](https://github.com/rsms/inter),
-  SIL Open Font License 1.1 (see `third_party/literata/OFL.txt` and `third_party/inter/OFL.txt`).
 - Numerals: [Barlow Condensed](https://github.com/jpt/barlow), SIL Open Font License 1.1
   (see `packages/amn_widgets/third_party/barlow-condensed/OFL.txt`).

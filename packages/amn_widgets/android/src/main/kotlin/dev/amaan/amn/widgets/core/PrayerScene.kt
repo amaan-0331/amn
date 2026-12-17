@@ -26,13 +26,18 @@ enum class PrayerSky {
     }
 }
 
-/** Where the prayer widget is at one instant: today's times, the next prayer, the sky and the sun or moon. */
+/**
+ * Where the prayer widget is at one instant: today's times, the next prayer, the iqamah being
+ * waited for, the sky and the sun or moon.
+ */
 class PrayerMoment(
     /** Today's six times (UAE date). */
     val day: List<PrayerTime>,
     /** Minutes after midnight, UAE time. */
     val now: Int,
     val next: PrayerTime,
+    /** Between a prayer's adhan and its iqamah, that iqamah; the countdown counts to it. */
+    val iqamah: Iqamah? = null,
 ) {
     val minutes = IntArray(6) { day[it].hhmm.let { s -> s.substring(0, 2).toInt() * 60 + s.substring(3).toInt() } }
     val sky = PrayerSky.at(now, minutes)
@@ -50,16 +55,19 @@ class PrayerMoment(
 
         fun of(table: PrayerTimetable, zone: Int, now: Instant): PrayerMoment {
             val t = LocalDateTime.ofInstant(now, PrayerTimetable.UAE_OFFSET)
-            return PrayerMoment(table.day(zone, t.toLocalDate()), t.hour * 60 + t.minute, table.next(zone, now))
+            return PrayerMoment(table.day(zone, t.toLocalDate()), t.hour * 60 + t.minute, table.next(zone, now), table.waiting(zone, now))
         }
 
         /**
          * When the widget should next be drawn: at the next of the six times (the next prayer, the
-         * sky and the arc change there), or on the next quarter hour so the sun or moon moves on.
+         * sky and the arc change there) or iqamahs (the countdown goes back to the next prayer),
+         * or on the next quarter hour so the sun or moon moves on.
          */
         fun nextRedraw(table: PrayerTimetable, zone: Int, now: Instant): Instant {
             val today = PrayerTimetable.uaeDate(now)
-            val time = listOf(today, today.plusDays(1)).flatMap { table.day(zone, it) }.map { it.at }.first { it.isAfter(now) }
+            val time = listOf(today, today.plusDays(1)).flatMap { table.day(zone, it) }
+                .flatMap { listOfNotNull(it.at, PrayerTimetable.iqamah(it)?.at) }
+                .filter { it.isAfter(now) }.min()
             val quarter = Instant.ofEpochSecond((now.epochSecond / QUARTER + 1) * QUARTER)
             return minOf(time, quarter)
         }

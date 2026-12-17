@@ -16,10 +16,10 @@ import kotlinx.coroutines.withContext
 import java.time.Instant
 
 /**
- * Redraws the prayer widgets at each of the day's six times and every quarter hour between
- * (PrayerMoment.nextRedraw). One alarm serves every prayer widget, since they share an area.
- * It's exact so a countdown never runs past its prayer, and RTC rather than a wakeup: while
- * the screen is off it waits for the phone to wake.
+ * Redraws the prayer widgets at each of the day's six times, each iqamah and every quarter hour
+ * between (PrayerMoment.nextRedraw). One alarm serves every prayer widget, since they share an
+ * area. It's exact so a countdown never runs past its prayer or iqamah, and RTC rather than a
+ * wakeup: while the screen is off it waits for the phone to wake.
  */
 object PrayerSchedule {
     fun scheduleNext(context: Context) {

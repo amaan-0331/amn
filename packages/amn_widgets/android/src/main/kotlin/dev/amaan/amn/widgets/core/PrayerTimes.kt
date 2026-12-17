@@ -1,8 +1,10 @@
 package dev.amaan.amn.widgets.core
 
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneOffset
 
 /** The five prayers, plus sunrise, which ends Fajr's time. Order matches the timetable. */
@@ -14,6 +16,9 @@ enum class Prayer(val label: String) {
 
 /** One prayer on one day: the exact instant, and the time as Awqaf prints it ("05:04", UAE time). */
 data class PrayerTime(val prayer: Prayer, val at: Instant, val hhmm: String)
+
+/** When the congregation stands for [prayer]; [jumuah] on a Friday's Dhuhr. */
+data class Iqamah(val prayer: Prayer, val at: Instant, val jumuah: Boolean)
 
 /** A neighbourhood from Awqaf's list, and the timetable zone it follows. */
 data class PrayerArea(val emirate: Int, val id: Int, val zone: Int, val name: String, val nameAr: String)
@@ -48,6 +53,9 @@ class PrayerTimetable(
         error("no prayer within two days")
     }
 
+    /** The prayer whose adhan has been called and whose iqamah hasn't, if it's that time now. */
+    fun waiting(zone: Int, now: Instant): Iqamah? = iqamah(current(zone, now))?.takeIf { it.at.isAfter(now) }
+
     /** The one before [next]: the prayer whose time it is now. */
     fun current(zone: Int, now: Instant): PrayerTime {
         val today = uaeDate(now)
@@ -68,6 +76,28 @@ class PrayerTimetable(
 
         /** Day of a leap year (0-365): 29 Feb is its own day; other years keep their leap-year index from March. */
         fun dayIndex(month: Int, day: Int) = LocalDate.of(2028, month, day).dayOfYear - 1
+
+        /**
+         * Minutes from adhan to iqamah, the same in every UAE mosque. Awqaf's timetable doesn't
+         * carry them, so they're kept here.
+         */
+        val IQAMAH_WAIT = mapOf(Prayer.FAJR to 25L, Prayer.DHUHR to 20L, Prayer.ASR to 20L, Prayer.MAGHRIB to 6L, Prayer.ISHA to 20L)
+
+        /** Friday's sermon and prayer: 12:45 in every UAE mosque since 2 Jan 2026. */
+        val JUMUAH: LocalTime = LocalTime.of(12, 45)
+
+        /**
+         * [pt]'s iqamah; none for sunrise. On a Friday Dhuhr gives way to Jumu'ah, which can come
+         * before the adhan in the far west (Dhuhr up to 12:50); [waiting] then has nothing to show.
+         */
+        fun iqamah(pt: PrayerTime): Iqamah? {
+            val wait = IQAMAH_WAIT[pt.prayer] ?: return null
+            val date = uaeDate(pt.at)
+            if (pt.prayer == Prayer.DHUHR && date.dayOfWeek == DayOfWeek.FRIDAY) {
+                return Iqamah(pt.prayer, date.atTime(JUMUAH).toInstant(UAE_OFFSET), jumuah = true)
+            }
+            return Iqamah(pt.prayer, pt.at.plusSeconds(wait * 60), jumuah = false)
+        }
 
         /** Today's date in the UAE. */
         fun uaeDate(now: Instant): LocalDate = LocalDateTime.ofInstant(now, UAE_OFFSET).toLocalDate()

@@ -58,8 +58,8 @@ import kotlin.math.min
 /**
  * Today's prayer times on a 4×1: the next prayer large, the other five in a grid, and a scene
  * behind them (the sky for the time of day, the sun or moon on its arc, a mosque, and the day
- * track). It's drawn as one bitmap and redrawn at each of the six times and every quarter hour
- * (see PrayerSchedule); only the countdown ticks live.
+ * track). It's drawn as one bitmap and redrawn at each of the six times, each iqamah and every
+ * quarter hour (see PrayerSchedule); only the countdown ticks live.
  */
 class PrayerWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
@@ -116,17 +116,30 @@ private fun PrayerContent() {
     ) {
         Image(ImageProvider(scene.bitmap), describe(moment, h24), GlanceModifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
         Box(GlanceModifier.padding(start = (PrayerDesign.PAD * d).dp, top = (scene.countdownTop * d).dp)) {
-            Countdown(moment.next.at.toEpochMilli() - now.toEpochMilli(), 15 * d, Palettes.mix(pal.base.ink, pal.base.top, .12))
+            val iqamah = moment.iqamah
+            Countdown(
+                (iqamah?.at ?: moment.next.at).toEpochMilli() - now.toEpochMilli(),
+                when {
+                    iqamah == null -> "Next · in %s"
+                    iqamah.jumuah -> "Jumu'ah · in %s"
+                    else -> "Iqamah · in %s"
+                },
+                15 * d,
+                Palettes.mix(pal.base.ink, pal.base.top, .12),
+            )
         }
     }
 }
 
-/** "Next · in 2:58:12", counting down by itself; the widget is redrawn when it reaches the prayer. */
+/**
+ * "Next · in 2:58:12", or "Iqamah · in 14:32" from a prayer's adhan to its iqamah ("Jumu'ah" on a
+ * Friday), counting down by itself; the widget is redrawn when it reaches either.
+ */
 @Composable
-private fun Countdown(millis: Long, sizeDp: Float, color: Int) {
+private fun Countdown(millis: Long, format: String, sizeDp: Float, color: Int) {
     val context = LocalContext.current
     val rv = RemoteViews(context.packageName, R.layout.amn_prayer_countdown).apply {
-        setChronometer(R.id.amn_countdown, SystemClock.elapsedRealtime() + millis, "Next · in %s", true)
+        setChronometer(R.id.amn_countdown, SystemClock.elapsedRealtime() + millis, format, true)
         setChronometerCountDown(R.id.amn_countdown, true)
         setTextColor(R.id.amn_countdown, color)
         setTextViewTextSize(R.id.amn_countdown, TypedValue.COMPLEX_UNIT_DIP, sizeDp)

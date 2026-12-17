@@ -5,6 +5,7 @@ import java.io.File
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class PrayerSceneTest {
@@ -38,6 +39,50 @@ class PrayerSceneTest {
         assertEquals(at("06:18"), PrayerMoment.nextRedraw(table, 69, at("06:16")))
         assertEquals(at("06:30"), PrayerMoment.nextRedraw(table, 69, at("06:18")))
         assertEquals(at("19:02"), PrayerMoment.nextRedraw(table, 69, at("19:01")))
+    }
+
+    @Test
+    fun `from adhan to iqamah, the countdown waits for the iqamah`() {
+        // 25 after Fajr, 20 after Dhuhr, Asr and Isha, 6 after Maghrib; none after sunrise.
+        val waits = listOf(
+            Triple("05:04", "05:28", "05:29"), Triple("12:06", "12:25", "12:26"), Triple("15:19", "15:38", "15:39"),
+            Triple("17:48", "17:53", "17:54"), Triple("19:02", "19:21", "19:22"),
+        )
+        for ((adhan, before, iqamah) in waits) {
+            assertEquals(at(iqamah), moment(adhan).iqamah?.at, adhan)
+            assertEquals(at(iqamah), moment(before).iqamah?.at, before)
+            assertNull(moment(iqamah).iqamah, iqamah)
+        }
+        assertEquals(Prayer.ASR, moment("15:30").iqamah?.prayer)
+        // The big time is still the next prayer.
+        assertEquals(Prayer.MAGHRIB, moment("15:30").next.prayer)
+        assertNull(moment("06:18").iqamah)
+        assertNull(moment("15:18").iqamah)
+        assertNull(moment("02:00").iqamah)
+    }
+
+    @Test
+    fun `redraws at an iqamah, so the countdown goes back to the next prayer`() {
+        assertEquals(at("15:39"), PrayerMoment.nextRedraw(table, 69, at("15:31")))
+        assertEquals(at("17:54"), PrayerMoment.nextRedraw(table, 69, at("17:48")))
+        assertEquals(at("05:29"), PrayerMoment.nextRedraw(table, 69, at("05:16")))
+    }
+
+    @Test
+    fun `on a Friday Dhuhr waits for Jumu'ah, at a quarter to one`() {
+        // Friday 23 Oct 2026 in Dubai: Dhuhr 12:06.
+        val friday = { hhmm: String -> Instant.parse("2026-10-23T${hhmm}:00+04:00") }
+        val m = PrayerMoment.of(table, 69, friday("12:10"))
+        assertEquals(friday("12:45"), m.iqamah?.at)
+        assertTrue(m.iqamah!!.jumuah)
+        assertNull(PrayerMoment.of(table, 69, friday("12:45")).iqamah)
+        assertEquals(friday("12:45"), PrayerMoment.nextRedraw(table, 69, friday("12:40")))
+        // Asr keeps its 20 minutes.
+        assertEquals(false, PrayerMoment.of(table, 69, friday("15:20")).iqamah?.jumuah)
+        // Ghweafat Sila on Friday 23 Jan 2026: Dhuhr 12:47, after Jumu'ah, so there's nothing to wait for.
+        val late = Instant.parse("2026-01-23T12:50:00+04:00")
+        assertEquals("12:47", table.day(50, PrayerTimetable.uaeDate(late))[Prayer.DHUHR.ordinal].hhmm)
+        assertNull(PrayerMoment.of(table, 50, late).iqamah)
     }
 
     @Test

@@ -335,6 +335,9 @@ private fun WeatherContent(state: WeatherState, appWidgetId: Int, isPreview: Boo
 /** Hours per row of the hourly strip. */
 private const val STRIP_COLUMNS = 6
 
+/** Space between the strip's rows (dp at design scale), seen while scrolling. */
+private const val STRIP_GAP_DP = 12f
+
 /**
  * The hourly strip: one row of six hours in view, scrolling up through every hour the forecast
  * covers (widgets can only scroll vertically). Midnight shows the weekday so later days read clearly.
@@ -349,16 +352,20 @@ private fun HourlyStrip(f: Forecast, look: Look, u: Units, withPop: Boolean, h24
     val iconDp = if (withPop) 16f else 14f
     // Every row is the same fixed height, and the strip shows exactly one, so a row never peeks in.
     val rowH = stripRowHeight(context, look, rows.flatten().map { "${u.temp(it.tempC)}°" }, iconDp, withPop) + k(10f)
-    Box(GlanceModifier.fillMaxWidth().height(rowH).background(look.panel).cornerRadius(k(14f))) {
-        if (scrolls) {
-            LazyColumn(GlanceModifier.fillMaxWidth().height(rowH)) {
-                items(rows.size, itemId = { it.toLong() }) { r ->
-                    StripRow(f, rows[r], r * STRIP_COLUMNS, look, u, iconDp, withPop, h24, GlanceModifier.height(rowH).clickable(onTap))
+    val panel = GlanceModifier.height(rowH).background(look.panel).cornerRadius(k(14f))
+    if (scrolls) {
+        // Each row is its own panel with a gap after it, so mid-swipe reads as two separate pages.
+        // The list is clipped to the panel's shape, so a row cut off at the edge keeps round corners.
+        LazyColumn(GlanceModifier.fillMaxWidth().height(rowH).cornerRadius(k(14f))) {
+            items(rows.size, itemId = { it.toLong() }) { r ->
+                Column(GlanceModifier.fillMaxWidth()) {
+                    StripRow(f, rows[r], r * STRIP_COLUMNS, look, u, iconDp, withPop, h24, panel.clickable(onTap))
+                    if (r < rows.lastIndex) Spacer(GlanceModifier.height(k(STRIP_GAP_DP)))
                 }
             }
-        } else {
-            StripRow(f, rows[0], 0, look, u, iconDp, withPop, h24, GlanceModifier.height(rowH))
         }
+    } else {
+        StripRow(f, rows[0], 0, look, u, iconDp, withPop, h24, panel)
     }
 }
 

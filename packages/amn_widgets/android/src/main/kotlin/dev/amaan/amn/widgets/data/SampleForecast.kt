@@ -60,11 +60,14 @@ object SampleForecast {
             val k = if (x <= 10) (1 - cos(PI * x / 10)) / 2 else (1 + cos(PI * (x - 10) / 14)) / 2
             return Math.round((fx.lo + (fx.hi - fx.lo) * k) * 10) / 10.0
         }
-        val hourly = (0 until 12).map { i ->
-            val h = (hour + i) % 24
-            HourPoint(h, tempAt(h), fx.pops[i], fx.mm[i], fx.conds[i])
-        }
         val today = LocalDate.now()
+        // Two days of hours for the scrolling strip: the fixture's twelve, repeated.
+        val ahead = (0 until 48).map { i ->
+            val h = (hour + i) % 24
+            val day = today.plusDays((hour + i) / 24L).dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH)
+            HourPoint(h, tempAt(h), fx.pops[i % 12], fx.mm[i % 12], fx.conds[i % 12], day)
+        }
+        val hourly = ahead.take(12)
         return Forecast(
             nowTempC = tempAt(hour),
             feelsLikeC = tempAt(hour) + fx.feelsDelta,
@@ -79,6 +82,7 @@ object SampleForecast {
             sunriseMin = 6 * 60 + 30,
             sunsetMin = 18 * 60,
             fetchedAtEpochMs = nowMs - 12 * 60_000,
+            hourlyAhead = ahead,
         )
     }
 }

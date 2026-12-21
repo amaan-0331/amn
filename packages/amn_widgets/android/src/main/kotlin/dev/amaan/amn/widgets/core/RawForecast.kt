@@ -37,6 +37,9 @@ data class RawForecast(
 object ForecastBuilder {
     const val HOURS = 12
 
+    /** How far the widget's scrolling hourly strip reaches, when the data covers it. */
+    const val AHEAD_HOURS = 72
+
     /**
      * The forecast as seen at [now]. Needs yesterday (past_days=1), today, and 12 hours ahead;
      * returns null when the cached data no longer covers that.
@@ -49,9 +52,12 @@ object ForecastBuilder {
         val start = times.indexOfFirst { it == hourKey }
         if (start < 0 || start + HOURS > times.size) return null
 
-        val hourly = (start until start + HOURS).map { i ->
-            HourPoint(times[i].hour, raw.hourlyTemp[i], raw.hourlyPop.getOrElse(i) { 0 }, raw.hourlyPrecip.getOrElse(i) { 0.0 }, Condition.fromWmo(raw.hourlyCode[i]))
-        }
+        fun hour(i: Int) = HourPoint(
+            times[i].hour, raw.hourlyTemp[i], raw.hourlyPop.getOrElse(i) { 0 }, raw.hourlyPrecip.getOrElse(i) { 0.0 },
+            Condition.fromWmo(raw.hourlyCode[i]), times[i].dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH),
+        )
+        val hourly = (start until start + HOURS).map(::hour)
+        val ahead = (start until minOf(start + AHEAD_HOURS, times.size, raw.hourlyTemp.size, raw.hourlyCode.size)).map(::hour)
         val di = raw.dailyTime.indexOf(local.toLocalDate().toString())
         if (di < 1 || di + 1 >= raw.dailyTime.size) return null
 
@@ -82,6 +88,7 @@ object ForecastBuilder {
             sunriseMin = minutesOf(raw.dailySunrise.getOrNull(di)) ?: (6 * 60 + 30),
             sunsetMin = minutesOf(raw.dailySunset.getOrNull(di)) ?: (18 * 60),
             fetchedAtEpochMs = raw.fetchedAtEpochMs,
+            hourlyAhead = ahead,
         )
     }
 

@@ -52,6 +52,19 @@ class LiveDataTest {
         assertTrue("Rain tomorrow" in (0L..20L).map { Summary.of(f, true, seed = it).text })
     }
 
+    @Test fun hourlyStripReachesFurtherThanSummary() {
+        val now = Instant.parse("2026-10-21T12:20:00Z") // 14:20 in Berlin
+        val f = assertNotNull(ForecastBuilder.build(raw(now), now))
+        assertEquals(ForecastBuilder.HOURS, f.hourly.size)
+        assertEquals(ForecastBuilder.AHEAD_HOURS, f.hourlyAhead.size)
+        assertEquals(f.hourly, f.hourlyAhead.take(ForecastBuilder.HOURS))
+        assertEquals("Wed", f.hourlyAhead.first().weekday)
+        assertEquals(0 to "Thu", f.hourlyAhead[10].let { it.hour to it.weekday })
+        // Near the end of the data the strip is shorter, not missing.
+        val late = Instant.parse("2026-10-23T18:00:00Z") // 20:00 the day before the data ends
+        assertEquals(28, assertNotNull(ForecastBuilder.build(raw(late), late)).hourlyAhead.size)
+    }
+
     @Test fun olderCacheUsesHourlyValues() {
         val fetched = Instant.parse("2026-10-21T08:05:00Z")
         val now = Instant.parse("2026-10-21T13:10:00Z") // 15:10 in Berlin

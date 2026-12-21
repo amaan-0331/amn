@@ -7,6 +7,8 @@ data class HourPoint(
     val pop: Int,
     val precipMm: Double,
     val condition: Condition,
+    /** Short weekday of this hour, e.g. "Tue". Empty when unknown. */
+    val weekday: String = "",
 )
 
 data class DayPoint(
@@ -22,7 +24,9 @@ data class DayPoint(
 
 /**
  * Everything a weather widget shows.
- * [hourly] starts at the current hour and holds at least 12 points.
+ * [hourly] starts at the current hour and holds at least 12 points; the summary reads only these.
+ * [hourlyAhead] also starts now and runs further (up to [ForecastBuilder.AHEAD_HOURS]), for the
+ * scrolling hourly strip.
  * [days] starts with tomorrow.
  */
 data class Forecast(
@@ -36,4 +40,5 @@ data class Forecast(
     val sunriseMin: Int,
     val sunsetMin: Int,
     val fetchedAtEpochMs: Long,
+    val hourlyAhead: List<HourPoint> = hourly,
 )

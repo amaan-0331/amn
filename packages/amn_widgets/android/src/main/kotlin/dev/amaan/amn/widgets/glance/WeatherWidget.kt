@@ -2,6 +2,9 @@ package dev.amaan.amn.widgets.glance
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.util.TypedValue
 import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -16,6 +19,7 @@ import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.LocalState
+import androidx.glance.action.Action
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.GlanceAppWidget
@@ -23,6 +27,8 @@ import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.cornerRadius
+import androidx.glance.appwidget.lazy.LazyColumn
+import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Alignment
@@ -46,6 +52,7 @@ import androidx.glance.unit.ColorProvider
 import dev.amaan.amn.widgets.core.Condition
 import dev.amaan.amn.widgets.core.Forecast
 import dev.amaan.amn.widgets.core.ForecastBuilder
+import dev.amaan.amn.widgets.core.HourPoint
 import dev.amaan.amn.widgets.core.Palettes
 import dev.amaan.amn.widgets.core.Phase
 import dev.amaan.amn.widgets.core.Summary
@@ -282,7 +289,7 @@ private fun WeatherContent(state: WeatherState, appWidgetId: Int, isPreview: Boo
                         }
                     }
                     Spacer(GlanceModifier.defaultWeight())
-                    HourlyStrip(f, look, u, withPop = true, h24 = h24)
+                    HourlyStrip(f, look, u, withPop = true, h24 = h24, onTap = openEditPage(context, appWidgetId, "weather"), scrolls = !isPreview)
                     if (dayRows > 0) {
                         Spacer(GlanceModifier.defaultWeight())
                         DailyRows(f, look, u, rowWidth = size.width - k(padH) * 2, count = dayRows)
@@ -298,7 +305,7 @@ private fun WeatherContent(state: WeatherState, appWidgetId: Int, isPreview: Boo
                         }
                     }
                     Spacer(GlanceModifier.defaultWeight())
-                    HourlyStrip(f, look, u, withPop = false, h24 = h24)
+                    HourlyStrip(f, look, u, withPop = false, h24 = h24, onTap = openEditPage(context, appWidgetId, "weather"), scrolls = !isPreview)
                 }
                 WeatherLayout.SQUARE -> {
                     Spacer(GlanceModifier.defaultWeight())
@@ -325,23 +332,73 @@ private fun WeatherContent(state: WeatherState, appWidgetId: Int, isPreview: Boo
     }
 }
 
+/** Hours per row of the hourly strip. */
+private const val STRIP_COLUMNS = 6
+
+/**
+ * The hourly strip: one row of six hours in view, scrolling up through every hour the forecast
+ * covers (widgets can only scroll vertically). Midnight shows the weekday so later days read clearly.
+ * In-app previews draw just the first row: a list doesn't render outside a launcher.
+ */
 @Composable
-private fun HourlyStrip(f: Forecast, look: Look, u: Units, withPop: Boolean, h24: Boolean) {
+private fun HourlyStrip(f: Forecast, look: Look, u: Units, withPop: Boolean, h24: Boolean, onTap: Action, scrolls: Boolean) {
+    val context = LocalContext.current
     val k = look.fit::dp
-    Row(
-        GlanceModifier.fillMaxWidth().background(look.panel).cornerRadius(k(14f)).padding(vertical = k(5f)),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        f.hourly.take(6).forEachIndexed { i, h ->
+    val hours = f.hourlyAhead.let { it.take(maxOf(STRIP_COLUMNS, it.size / STRIP_COLUMNS * STRIP_COLUMNS)) }
+    val rows = if (scrolls) hours.chunked(STRIP_COLUMNS) else listOf(hours.take(STRIP_COLUMNS))
+    val iconDp = if (withPop) 16f else 14f
+    // Every row is the same fixed height, and the strip shows exactly one, so a row never peeks in.
+    val rowH = stripRowHeight(context, look, rows.flatten().map { "${u.temp(it.tempC)}°" }, iconDp, withPop) + k(10f)
+    Box(GlanceModifier.fillMaxWidth().height(rowH).background(look.panel).cornerRadius(k(14f))) {
+        if (scrolls) {
+            LazyColumn(GlanceModifier.fillMaxWidth().height(rowH)) {
+                items(rows.size, itemId = { it.toLong() }) { r ->
+                    StripRow(f, rows[r], r * STRIP_COLUMNS, look, u, iconDp, withPop, h24, GlanceModifier.height(rowH).clickable(onTap))
+                }
+            }
+        } else {
+            StripRow(f, rows[0], 0, look, u, iconDp, withPop, h24, GlanceModifier.height(rowH))
+        }
+    }
+}
+
+@Composable
+private fun StripRow(
+    f: Forecast, row: List<HourPoint>, first: Int, look: Look, u: Units, iconDp: Float, withPop: Boolean, h24: Boolean, modifier: GlanceModifier,
+) {
+    val k = look.fit::dp
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        row.forEachIndexed { c, h ->
+            val i = first + c
             val phase = TimeOfDay.phase(h.hour * 60, f.sunriseMin, f.sunsetMin)
+            val newDay = i > 0 && h.hour == 0 && h.weekday.isNotEmpty()
+            val label = when {
+                i == 0 -> "Now"
+                newDay -> h.weekday
+                else -> hourLabel(h.hour, h24)
+            }
             Column(GlanceModifier.defaultWeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(if (i == 0) "Now" else hourLabel(h.hour, h24), style = look.style(9.5f, FontWeight.Medium, TextAlign.Center), maxLines = 1)
-                Image(ImageProvider(Art.drawable(h.condition, phase)), null, GlanceModifier.size(k(if (withPop) 16f else 14f)).padding(vertical = k(1f)))
+                Text(label, style = look.style(9.5f, if (newDay) FontWeight.Bold else FontWeight.Medium, TextAlign.Center), maxLines = 1)
+                Image(ImageProvider(Art.drawable(h.condition, phase)), null, GlanceModifier.size(k(iconDp)).padding(vertical = k(1f)))
                 look.Num("${u.temp(h.tempC)}°", 14f)
                 if (withPop) Text(if (h.pop >= 20) "${h.pop}%" else " ", style = look.style(9.5f, FontWeight.Bold, TextAlign.Center))
             }
         }
     }
+}
+
+/**
+ * Height of one strip row's content, measured the way it will be drawn: the hour label (and
+ * chance) as text at the user's font size, the icon, and the tallest temperature numeral.
+ */
+private fun stripRowHeight(context: Context, look: Look, temps: List<String>, iconDp: Float, withPop: Boolean): Dp {
+    val res = context.resources
+    val density = res.displayMetrics.density
+    val textPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, look.fit.sp(9.5f), res.displayMetrics)
+    val fm = Paint().apply { textSize = textPx; typeface = Typeface.DEFAULT }.fontMetrics
+    val lineDp = (fm.bottom - fm.top) / density
+    val numDp = temps.distinct().maxOf { Numerals.render(context, it, 14f * look.fit.k, look.pal.ink).height } / density
+    return (lineDp * (if (withPop) 2 else 1) + iconDp * look.fit.k + numDp + 1f).dp
 }
 
 @Composable

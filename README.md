@@ -62,6 +62,25 @@ says so and the current table stays in use; update `tool/prayer/fetch.py` and `A
 python3 tool/prayer/fetch.py
 ```
 
+### Alerts
+
+Reminders before each prayer, at its time and before its iqamah, plus Jumu'ah on Fridays.
+`core/PrayerAlerts.kt` works out which comes next; `PrayerAlarms` (`data/PrayerAlarms.kt`) sets
+only that one, as an alarm clock so Doze never delays it, and sets the next when it goes off.
+It's set again after a restart, an update, a clock change, or a change of area, timetable or
+settings. After a restart, alerts begin once the phone has been unlocked.
+
+A notification channel's sound can't change once made, so each sound in use has its own channel.
+The bundled clips (`res/raw/`) are nature and wood, with no instruments or bells. All are CC0, trimmed
+and leveled, from OpenGameArt:
+
+| Clip | Source |
+|---|---|
+| Birdsong | [Ambient Bird Sounds](https://opengameart.org/content/ambient-bird-sounds), isaiah658 |
+| Quail call | [Quail sound](https://opengameart.org/content/quail-sound) |
+| Water | [Water Drops](https://opengameart.org/content/water-drops) |
+| Knock on wood | [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx), rubberduck |
+
 ## Release
 
 GitHub Actions builds and publishes releases (`.github/workflows/release.yml`):

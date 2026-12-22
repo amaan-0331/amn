@@ -16,6 +16,7 @@ import dev.amaan.amn.widgets.core.RawForecast
 import dev.amaan.amn.widgets.core.Summary
 import dev.amaan.amn.widgets.data.SampleForecast
 import dev.amaan.amn.widgets.data.ClockSchedule
+import dev.amaan.amn.widgets.data.PrayerAlarms
 import dev.amaan.amn.widgets.data.PrayerSchedule
 import dev.amaan.amn.widgets.data.PrayerStore
 import dev.amaan.amn.widgets.data.Awqaf
@@ -57,14 +58,18 @@ class AmnWidgetsPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activit
     private val previews = PreviewViewFactory()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var activity: Activity? = null
+    private lateinit var alerts: PrayerAlertCalls
 
     private val configActivity get() = activity as? WidgetConfigActivity
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         appContext = binding.applicationContext
+        alerts = PrayerAlertCalls(appContext, scope)
         channel = MethodChannel(binding.binaryMessenger, "amn/widgets")
         channel.setMethodCallHandler(this)
         binding.platformViewRegistry.registerViewFactory(PREVIEW_VIEW_TYPE, previews)
+        // A force stop drops alarms with no broadcast to say so; opening the app sets the next alert again.
+        scope.launch { PrayerAlarms.schedule(appContext) }
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -72,10 +77,18 @@ class AmnWidgetsPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activit
         scope.cancel()
     }
 
-    override fun onAttachedToActivity(binding: ActivityPluginBinding) { activity = binding.activity }
-    override fun onDetachedFromActivityForConfigChanges() { activity = null }
-    override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) { activity = binding.activity }
-    override fun onDetachedFromActivity() { activity = null }
+    override fun onAttachedToActivity(binding: ActivityPluginBinding) {
+        activity = binding.activity
+        alerts.attach(binding)
+    }
+
+    override fun onDetachedFromActivity() {
+        activity = null
+        alerts.detach()
+    }
+
+    override fun onDetachedFromActivityForConfigChanges() = onDetachedFromActivity()
+    override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) = onAttachedToActivity(binding)
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         val store = WidgetStore(appContext)
@@ -199,7 +212,10 @@ class AmnWidgetsPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activit
                 val area = call.argument<Int>("area") ?: return result.error("args", "area missing", null)
                 PrayerStore(appContext).saveArea(area)
                 result.success(null)
-                scope.launch { PrayerSchedule.redraw(appContext) }
+                scope.launch {
+                    PrayerSchedule.redraw(appContext)
+                    PrayerAlarms.schedule(appContext)
+                }
             }
 
             "prayerRefresh" -> scope.launch {
@@ -211,7 +227,10 @@ class AmnWidgetsPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activit
                         "refreshedAt" to prayer.refreshedAt(),
                     ),
                 )
-                if (outcome.changed > 0) PrayerSchedule.redraw(appContext)
+                if (outcome.changed > 0) {
+                    PrayerSchedule.redraw(appContext)
+                    PrayerAlarms.schedule(appContext)
+                }
             }
 
             "cancel" -> {
@@ -280,7 +299,7 @@ class AmnWidgetsPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, Activit
                 ))
             }
 
-            else -> result.notImplemented()
+            else -> if (!alerts.handle(call, result)) result.notImplemented()
         }
     }
 }

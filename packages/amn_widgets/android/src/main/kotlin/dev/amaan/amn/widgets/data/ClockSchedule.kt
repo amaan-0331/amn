@@ -77,6 +77,7 @@ class TimeChangeReceiver : BroadcastReceiver() {
                 ClockWidget().redrawAll(context)
                 WeatherWidget().redrawAll(context)
                 PrayerSchedule.redraw(context)
+                PrayerAlarms.schedule(context)
             } finally {
                 pending.finish()
             }

@@ -6,6 +6,7 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import 'alerts_page.dart';
 import 'prayer_store.dart';
 import 'timetable.dart';
 import 'year_chart.dart';
@@ -79,6 +80,11 @@ class _PrayerPageState extends State<PrayerPage> {
         flexibleSpace: const GlassBar(),
         title: const PageTitle('Prayer times'),
         actions: [
+          IconButton(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DriftMute(child: AlertsPage()))),
+            tooltip: 'Prayer alerts',
+            icon: const Icon(FluentIcons.alert_24_regular),
+          ),
           if (s != null)
             s.refreshing
                 ? const Padding(
